@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2e">
+<title>African Food Store – Order Fresh &amp; Cooked Food</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--green:#0f3d2e;--green2:#1b5b44;--palm:#f2a900;--chili:#c8322b;--leaf:#f4f7ee;--ink:#14211b;--mute:#5d6b63;--line:#dfe6d8;
+--d:'Bricolage Grotesque',system-ui,sans-serif;--b:'Nunito Sans',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font:16px/1.5 var(--b);color:var(--ink);background:var(--leaf);padding-bottom:env(safe-area-inset-bottom)}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--palm);outline-offset:2px}
+header{position:sticky;top:0;z-index:20;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.brand{font:800 19px var(--d);letter-spacing:-.01em;background:none;border:0;color:#fff;cursor:pointer}
+.hbtn{position:relative;width:44px;height:44px;border-radius:14px;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;cursor:pointer}
+.hbtn svg{width:24px;height:24px}
+.badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--palm);color:var(--ink);font:700 12px/20px var(--b);text-align:center;padding:0 5px}
+.badge:empty,.badge[data-n="0"]{display:none}
+.hr{display:flex;gap:8px}
+main{max-width:720px;margin:0 auto;padding:16px 14px 90px}
+.hero{background:var(--green);color:#fff;border-radius:26px;padding:26px 20px 24px;margin-bottom:16px;position:relative;overflow:hidden}
+.hero h1{font:800 clamp(28px,8vw,40px)/1.05 var(--d);letter-spacing:-.02em;max-width:12em}
+.hero p{margin-top:10px;color:#cfe3d6;max-width:28em}
+.hero .sun{position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:var(--palm);opacity:.95}
+.hero>*{position:relative}.hero .sun{position:absolute}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{position:relative;aspect-ratio:1/1.05;border-radius:22px;overflow:hidden;border:0;padding:0;background:var(--green2);color:#fff;text-align:left;cursor:pointer;display:block}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(10,30,22,.88) 8%,rgba(10,30,22,0) 62%)}
+.tile .t{position:absolute;left:12px;right:12px;bottom:12px;z-index:1}
+.tile b{display:block;font:800 18px/1.1 var(--d)}.tile small{font-size:13px;color:#dbe9df}
+.tile.wide{grid-column:span 2;aspect-ratio:2.4/1}
+.tile.soon{background:#33473d}.tile.soon::after{background:rgba(10,30,22,.55)}
+.tile.plain{background:var(--palm);color:var(--ink)}.tile.plain::after{display:none}.tile.plain small{color:#4a3a05}
+.tile.plain .t{top:12px;bottom:auto}
+.tag{position:absolute;top:10px;left:10px;z-index:1;background:var(--palm);color:var(--ink);font:700 12px var(--b);padding:3px 10px;border-radius:99px}
+h2{font:800 26px/1.1 var(--d);letter-spacing:-.01em;margin:6px 0 4px}
+.sub{color:var(--mute);margin-bottom:14px}
+.back{border:0;background:none;color:var(--green2);font-weight:700;padding:6px 0 10px;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:6px}
+.chip{flex:none;border:1.5px solid var(--green2);background:#fff;color:var(--green);padding:7px 14px;border-radius:99px;font-weight:700;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--green);color:#fff}
+.list{display:grid;gap:12px}
+.card{display:grid;grid-template-columns:104px 1fr;gap:12px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:10px;align-items:center}
+.card img{width:104px;height:104px;object-fit:cover;border-radius:14px;background:var(--line)}
+.card h3{font:700 17px/1.15 var(--d)}
+.card .note{font-size:13px;color:var(--mute)}
+.price{font:800 19px var(--d);color:var(--green)}
+.price.ask{font-size:14px;color:var(--chili)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.add{border:0;background:var(--palm);color:var(--ink);font-weight:700;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer}
+.add:active{transform:scale(.96)}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--green2);background:#fff;font:700 20px var(--b);cursor:pointer}
+.qty span{min-width:26px;text-align:center;font-weight:700}
+.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px}
+.field{display:grid;gap:5px;margin-bottom:12px;font-weight:700;font-size:14px}
+.field input,.field textarea,.field select{border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--leaf);font-weight:400;font-size:16px;width:100%}
+.big{width:100%;border:0;border-radius:16px;background:#25a244;color:#fff;font:800 17px var(--d);padding:15px;min-height:52px;cursor:pointer}
+.big.green{background:var(--green)}
+.line{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tot{display:flex;justify-content:space-between;font:800 22px var(--d);padding:14px 0}
+.empty{text-align:center;padding:30px 10px;color:var(--mute)}
+.soonbox{text-align:center;padding:40px 18px;background:#fff;border:2px dashed var(--palm);border-radius:22px}
+.soonbox b{font:800 24px var(--d);display:block;margin-bottom:6px}
+/* menu sheet */
+.scrim{position:fixed;inset:0;background:rgba(5,20,14,.55);opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--green);color:#fff;border-radius:28px 28px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.9,.25,1);max-width:720px;margin:0 auto}
+.open .scrim{opacity:1;pointer-events:auto}.open .sheet{transform:none}
+.sheet .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sheet .top b{font:800 22px var(--d)}
+.x{width:44px;height:44px;border-radius:14px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px;cursor:pointer}
+.sheet a{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;text-decoration:none;padding:15px 14px;margin-top:8px;border-radius:16px;background:rgba(255,255,255,.08);font:700 18px var(--d)}
+.sheet a small{font:400 13px var(--b);color:#b9d3c3}
+.sheet a.on{background:var(--palm);color:var(--ink)}.sheet a.on small{color:#4a3a05}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;opacity:0;transition:.25s;z-index:40;font-weight:700}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.foot{text-align:center;color:var(--mute);font-size:13px;margin-top:26px}
+@media(min-width:700px){.card{grid-template-columns:130px 1fr}.card img{width:130px;height:130px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <button class="brand" onclick="go('home')" aria-label="Home" id="brand"></button>
+  <div class="hr">
+    <button class="hbtn" onclick="go('cart')" aria-label="My order"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><span class="badge" id="badge" data-n="0"></span></button>
+    <button class="hbtn" onclick="menu(true)" aria-label="Open menu" aria-expanded="false" id="mbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+  </div>
+</header>
+<main id="app"></main>
+<div class="scrim" onclick="menu(false)"></div>
+<nav class="sheet" id="sheet" aria-label="Pages"></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====== EDIT THESE ====== */
+const STORE = "African Food Store";          // store name
+const WA = "10000000000";                    // WhatsApp number, digits only with country code
+const CUR = "$";
+/* ======================== */
+
+const P = [ // img, name, price (number | null), note, cat
+ ["0013","Goat Meat",20,"1 pack","meat"],
+ ["0014","Intestine",20,"1 pack","meat"],
+ ["0036","Cow Skin",25,"1 pack","meat"],
+ ["0031","Chicken, 10kg box",45,"","meat"],
+ ["0034","Fresh Strip",25,"1 pack","meat"],
+ ["0045","Smoked Turkey",null,"Ask for price","meat"],
+ ["0015","Boneless Stockfish",15,"1 pack","meat"],
+ ["0020","Dry Fish",10,"1 pack","meat"],
+ ["0032","Horse Mackerel",50,"7 fish","meat"],
+ ["0047","White Bass",50,"1 very large, or 4 for $50","meat"],
+ ["0035","Fish Roll",50,"small tray","meat"],
+ ["0016","Potato Leaves",22,"800g, 3 for $22","leaf"],
+ ["0028","Cassava Leaves",22,"800g, 3 for $22","leaf"],
+ ["0030","Fresh Eru",20,"3 for $20","leaf"],
+ ["0019","Spinach",5,"1 pack","leaf"],
+ ["0038","Boiled Sweet Bitterleaf",50,"","leaf"],
+ ["0018","Yellow Garri",12,"1 pack","pantry"],
+ ["0026","White Garri",10,"$10, $12 or $15 pack. Pick size when ordering","pantry"],
+ ["0027","Water Fufu",10,"1 pack","pantry"],
+ ["0017","Bobolo",10,"1 pack","pantry"],
+ ["0021","Koki Beans",10,"1 pack","pantry"],
+ ["0041","Soya Beans",10,"1 pack","pantry"],
+ ["0029","Moidou",10,"","pantry"],
+ ["0037","Eguessi",10,"","pantry"],
+ ["0046","Palm Oil",18,"","pantry"],
+ ["0022","Dried Spices",5,"Mbongo, achu, fish, soya spices: $5 to $10","pantry"],
+ ["0033","Njasaga",5,"","pantry"],
+ ["0040","Bebee",5,"","pantry"],
+ ["0042","Lime Stone",5,"","pantry"],
+ ["0043","Curry",7,"","pantry"],
+ ["0044","Jollof Rice Spices",7,"","pantry"],
+ ["0048","Very Hot Pepper",20,"1 pack","pantry"],
+ ["0039","Akara and Banana",90,"small tray. Cooked to order","cooked"]
+].map((a,i)=>({id:i,img:"images/"+a[0]+".jpg",name:a[1],price:a[2],note:a[3],cat:a[4]}));
+
+const PAGES = {
+ home:{t:"Home",d:"All sections"},
+ meat:{t:"Meat & Fish",d:"Fresh and dried",img:"0013"},
+ leaf:{t:"Leaves & Veg",d:"Eru, cassava, spinach",img:"0030"},
+ pantry:{t:"Staples & Spices",d:"Garri, fufu, beans, oil",img:"0018"},
+ cooked:{t:"Cooked Meals",d:"Order and we cook",img:"0039"},
+ drinks:{t:"Drinks",d:"Coming soon",img:"0048"},
+ cart:{t:"My Order",d:"Review and send"},
+ about:{t:"Contact",d:"Find us, message us"}
+};
+const MENU=["home","meat","leaf","pantry","cooked","drinks","cart","about"];
+let cart={}, page="home", filter="all";
+const $=s=>document.querySelector(s), app=$("#app");
+const money=n=>CUR+(Math.round(n*100)/100);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const count=()=>Object.values(cart).reduce((a,b)=>a+b,0);
+
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),1500)}
+function menu(o){document.body.classList.toggle("open",o);$("#mbtn").setAttribute("aria-expanded",o)}
+function go(p){page=p;location.hash=p;menu(false);render();scrollTo(0,0)}
+function sheet(){ $("#sheet").innerHTML=`<div class="top"><b>Menu</b><button class="x" onclick="menu(false)" aria-label="Close menu">&#10005;</button></div>`+
+ MENU.map(k=>`<a href="#${k}" class="${k===page?"on":""}" onclick="event.preventDefault();go('${k}')"><span>${PAGES[k].t}<br><small>${PAGES[k].d}</small></span><span>&#8250;</span></a>`).join("")}
+function upd(){const n=count();const b=$("#badge");b.textContent=n||"";b.dataset.n=n}
+
+function home(){
+ const t=(k,c="")=>`<button class="tile ${c}" onclick="go('${k}')"><img src="images/${PAGES[k].img}.jpg" alt="">${c==="soon"?'<span class="tag">Coming soon</span>':""}<span class="t"><b>${PAGES[k].t}</b><small>${PAGES[k].d}</small></span></button>`;
+ return `<section class="hero"><div class="sun"></div><h1>Food from home, ready for you.</h1><p>Pick fresh food or ask us to cook. Send your order on WhatsApp in one tap.</p></section>
+ <div class="grid">${t("meat")}${t("leaf")}${t("pantry")}${t("cooked")}${t("drinks","soon")}
+ <button class="tile plain" onclick="go('cart')"><span class="t"><b>My Order</b><small id="hc">${count()} item(s)</small></span></button>
+ <button class="tile wide plain" onclick="go('about')" style="background:var(--chili);color:#fff"><span class="t" style="bottom:12px;top:auto"><b>Contact and pickup</b><small style="color:#ffe1dd">Message us on WhatsApp</small></span></button></div>`}
+
+function item(p){const q=cart[p.id]||0;
+ return `<article class="card"><img src="${p.img}" alt="${esc(p.name)}" loading="lazy"><div><h3>${esc(p.name)}</h3>${p.note?`<div class="note">${esc(p.note)}</div>`:""}
+ <div class="row"><span class="price ${p.price==null?"ask":""}">${p.price==null?"Ask price":money(p.price)}</span>
+ ${q?`<div class="qty"><button onclick="chg(${p.id},-1)" aria-label="Remove one">&minus;</button><span>${q}</span><button onclick="chg(${p.id},1)" aria-label="Add one">+</button></div>`:`<button class="add" onclick="chg(${p.id},1)">Add</button>`}</div></div></article>`}
+function chg(id,d){cart[id]=Math.max(0,(cart[id]||0)+d);if(!cart[id])delete cart[id];if(d>0)toast("Added to your order");upd();render(true)}
+
+function shop(cat){
+ let l=P.filter(p=>p.cat===cat);
+ let extra="";
+ if(cat==="cooked") extra=`<div class="panel" style="margin-top:14px"><h2 style="font-size:21px">Order a cooked meal</h2><p class="sub">Tell us what you want cooked. We will confirm the price on WhatsApp.</p>
+ <label class="field">Dish<input id="cd" placeholder="e.g. Jollof rice with chicken"></label>
+ <label class="field">How many people<input id="cq" type="number" min="1" value="1" inputmode="numeric"></label>
+ <label class="field">Date and time needed<input id="cw" type="datetime-local"></label>
+ <label class="field">Special requests<textarea id="cn" rows="2" placeholder="Spice level, allergies, delivery..."></textarea></label>
+ <button class="big green" onclick="sendCooked()">Send cooked meal request</button></div>`;
+ return `<button class="back" onclick="go('home')">&#8249; Back to home</button><h2>${PAGES[cat].t}</h2><p class="sub">${PAGES[cat].d}. Prices are per pack unless noted.</p>
+ <div class="list">${l.map(item).join("")}</div>${extra}`}
+
+function cartPage(){
+ const ids=Object.keys(cart);
+ if(!ids.length)return `<button class="back" onclick="go('home')">&#8249; Back to home</button><h2>My Order</h2><div class="empty">Your order is empty.<br>Browse the sections and tap Add.</div><button class="big green" onclick="go('meat')">Start with Meat &amp; Fish</button>`;
+ let tot=0,ask=false;
+ const rows=ids.map(i=>{const p=P[i],q=cart[i];if(p.price==null)ask=true;else tot+=p.price*q;
+  return `<div class="line"><div><b>${esc(p.name)}</b><div class="note" style="font-size:13px;color:var(--mute)">${p.price==null?"Price to confirm":money(p.price)+" each"}</div></div>
+  <div class="qty"><button onclick="chg(${i},-1)" aria-label="Remove one">&minus;</button><span>${q}</span><button onclick="chg(${i},1)" aria-label="Add one">+</button></div></div>`}).join("");
+ return `<button class="back" onclick="go('home')">&#8249; Keep shopping</button><h2>My Order</h2>
+ <div class="panel">${rows}<div class="tot"><span>Total</span><span>${money(tot)}${ask?"+":""}</span></div>${ask?'<p class="sub">Some items need a price check. We confirm on WhatsApp.</p>':""}
+ <label class="field">Your name<input id="nm" autocomplete="name"></label>
+ <label class="field">Pickup or delivery<select id="mode"><option>Pickup</option><option>Delivery</option></select></label>
+ <label class="field">Address (for delivery)<input id="ad" autocomplete="street-address"></label>
+ <label class="field">Notes<textarea id="nt" rows="2"></textarea></label>
+ <button class="big" onclick="sendOrder()">Send order on WhatsApp</button></div>`}
+
+function about(){return `<button class="back" onclick="go('home')">&#8249; Back to home</button><h2>Contact</h2><p class="sub">Questions, special orders, or pickup times. Message us any time.</p>
+ <div class="panel"><p><b>${esc(STORE)}</b></p><p class="sub" style="margin:4px 0 14px">Add address and opening hours here.</p>
+ <button class="big" onclick="wa('Hello! I have a question.')">Chat on WhatsApp</button></div>`}
+function drinks(){return `<button class="back" onclick="go('home')">&#8249; Back to home</button><h2>Drinks</h2><div class="soonbox"><b>Coming soon</b>We are getting our drinks ready. Check back soon.</div>`}
+
+function wa(t){open("https://wa.me/"+WA+"?text="+encodeURIComponent(t),"_blank")}
+function sendOrder(){
+ const nm=$("#nm").value.trim();if(!nm){toast("Please enter your name");$("#nm").focus();return}
+ let tot=0,ask=false,l=Object.keys(cart).map(i=>{const p=P[i],q=cart[i];if(p.price==null)ask=true;else tot+=p.price*q;return `- ${q} x ${p.name}${p.price==null?" (price?)":" ("+money(p.price*q)+")"}`}).join("\n");
+ wa(`New order from ${nm}\n\n${l}\n\nTotal: ${money(tot)}${ask?"+":""}\n${$("#mode").value}${$("#ad").value?": "+$("#ad").value:""}${$("#nt").value?"\nNotes: "+$("#nt").value:""}`)}
+function sendCooked(){
+ const d=$("#cd").value.trim();if(!d){toast("Tell us the dish");$("#cd").focus();return}
+ wa(`Cooked meal request\nDish: ${d}\nFor: ${$("#cq").value} people\nWhen: ${$("#cw").value||"not set"}${$("#cn").value?"\nNotes: "+$("#cn").value:""}`)}
+
+function render(keep){
+ const y=scrollY;
+ app.innerHTML = page==="home"?home():page==="cart"?cartPage():page==="about"?about():page==="drinks"?drinks():shop(page);
+ sheet();upd();document.title=(PAGES[page]?PAGES[page].t+" | ":"")+STORE;if(keep)scrollTo(0,y)}
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(PAGES[h]&&h!==page){page=h;render();scrollTo(0,0)}});
+addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
+$("#brand").textContent=STORE;
+if(PAGES[location.hash.slice(1)])page=location.hash.slice(1);
+render();
+</script>
+</body>
+</html>
