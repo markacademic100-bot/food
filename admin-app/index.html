@@ -636,7 +636,7 @@ function reviewForm(){
 /* Settings: one card per group */
 const GROUPS={
  contacts:["Contacts","WhatsApp, phone",[["whatsapp","WhatsApp number for orders","input","Digits with country code, e.g. 1 followed by the 10-digit number"],["phone","Phone","input"],["email","Email","input"]]],
- place:["Location","Address, hours",[["address","Address","textarea"],["hours","Opening hours","textarea"]]],
+ place:["Location","Address, hours",[["address","Address","textarea"],["hours","Opening hours","textarea"],["geoKey","Address lookup key (Geoapify)","input","Fills in the street address from a customer's map pin. Free key from geoapify.com. Leave empty to switch off."]]],
  about:["About","About page",[["about","About page","textarea","",9]]],
  terms:["Terms","Terms page",[["terms","Terms page","textarea","Leave an empty line between paragraphs",14]]],
  privacy:["Privacy","Privacy page",[["privacy","Privacy page","textarea","Leave an empty line between paragraphs",12]]],

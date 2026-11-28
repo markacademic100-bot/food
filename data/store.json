@@ -7,10 +7,12 @@
   "hours": "",
   "about": "MIMI L'Afro Mart Inc brings you the taste of home: fresh, dried and cooked-to-order foods.\n\nBrowse the sections, add what you need and send your order to us on WhatsApp. Pickup and delivery are available.",
   "terms": "Orders\nAn order is confirmed only after we reply to confirm availability, price and pickup or delivery time.\n\nPrices\nPrices are in Canadian dollars and may change. Items marked Ask price are quoted before you confirm.\n\nPayment and delivery\nWe accept Interac e-Transfer and, when offered at checkout, card payment through a Square payment link. Please pay only after we confirm your order and total. For e-Transfer, include your order number in the message. Delivery details are agreed with you when the order is confirmed.\n\nFood and allergies\nTell us about any allergy before you order. Please refrigerate or freeze perishable items promptly.\n\nProblems with an order\nContact us as soon as possible after pickup or delivery so we can help.",
-  "privacy": "This website does not ask you to create an account.\n\nThe details you type in an order (such as your name, address and notes) are placed into a WhatsApp message. We receive them only when you send that message, and we use them to prepare and deliver your order.\n\nTo ask us to delete your details, contact us.",
+  "privacy": "This website does not ask you to create an account.\n\nThe details you type in an order (such as your name, address and notes) are placed into a WhatsApp message. We receive them only when you send that message, and we use them to prepare and deliver your order.\n\nYour location is used only if you tap Use my location or Pick on map. The map is loaded from OpenStreetMap, and if address lookup is on, the pinned spot is sent to Geoapify to find the address. A saved pin is added to your WhatsApp order.\n\nTo ask us to delete your details, contact us.",
   "payEmail": "",
   "payName": "",
-  "cardPay": false
+  "cardPay": false,
+  "geoKey": "",
+  "mapTiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
  },
  "products": [
   {

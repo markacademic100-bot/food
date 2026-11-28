@@ -115,6 +115,23 @@ h2{font:800 26px/1.1 var(--d);letter-spacing:-.01em;margin:6px 0 4px}
 .reach a,.reach button{display:grid;place-items:center;min-height:52px;border:0;border-radius:16px;background:var(--green);color:#fff;font:800 16px var(--d);text-decoration:none;text-align:center;cursor:pointer}
 .line.pay{align-items:center}.line.pay>div{min-width:0;overflow-wrap:anywhere}.line.pay small{display:block;color:var(--mute);font-weight:700}.line.pay b{font:800 19px var(--d);user-select:all}
 .steps{padding:14px 0 14px 20px;display:grid;gap:7px}
+.addr h3{font:800 17px var(--d);margin:4px 0 2px}.addr .reach{margin:6px 0 12px}
+.reach.pick button{min-height:46px;background:#fff;color:var(--green);border:1.5px solid var(--green2);font-size:15px}
+.pair{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+.field input,.field select{min-width:0;width:100%}
+.pinned{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#e5efdf;border-radius:14px;padding:9px 12px;margin-bottom:12px}
+.pinned a{display:block;color:var(--green2);font-size:13px}
+.found{font-size:12.5px;color:var(--mute);margin-bottom:12px}.found a{color:var(--green2)}
+.mapm{position:fixed;inset:0;z-index:48;display:none;flex-direction:column;background:#fff}
+.mapm.show{display:flex;animation:up .3s both}
+.mp-top{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--green);color:#fff;padding:10px 14px}
+.mp-top b{font:800 18px var(--d)}.mp-top button{width:38px;height:38px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:24px;cursor:pointer}
+.mp-map{position:relative;flex:1;min-height:0}#map{position:absolute;inset:0;z-index:0}
+.cross{position:absolute;left:50%;top:50%;width:32px;height:44px;transform:translate(-50%,-98%);pointer-events:none;z-index:1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.mp-foot{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.mp-foot p{font-size:13.5px;text-align:center;min-height:20px}
+.mp-foot .reach button.alt{background:#fff;color:var(--green);border:1.5px solid var(--green2)}
+.mp-foot button:disabled{opacity:.5}
 .prose p{margin-bottom:12px;overflow-wrap:anywhere}.prose p:last-child{margin-bottom:0}
 .info{margin-bottom:10px;overflow-wrap:anywhere}.info a{color:var(--green2);font-weight:700}.info small{display:block;color:var(--mute);font-weight:700}
 .rev{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;overflow-wrap:anywhere}
@@ -159,6 +176,11 @@ h2{font:800 26px/1.1 var(--d);letter-spacing:-.01em;margin:6px 0 4px}
 <div class="scrim" onclick="menu(false)"></div>
 <nav class="pop" id="sheet" aria-label="Pages"></nav>
 <div class="toast" id="toast" role="status"></div>
+<div class="mapm" id="mapm" role="dialog" aria-modal="true" aria-label="Pin your location">
+ <div class="mp-top"><b>Pin your location</b><button onclick="closeMap()" aria-label="Close">&times;</button></div>
+ <div class="mp-map"><div id="map"></div><svg class="cross" viewBox="0 0 32 44" aria-hidden="true"><path d="M16 43S30 27 30 16a14 14 0 10-28 0c0 11 14 27 14 27z" fill="#c8322b" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="#fff"/></svg></div>
+ <div class="mp-foot"><p id="mapmsg" role="status"></p><div class="reach"><button class="alt" onclick="myLocation()">My location</button><button id="usespot" onclick="useSpot()">Use this spot</button></div></div>
+</div>
 <div class="pm" id="pm" role="dialog" aria-modal="true" aria-labelledby="pm-name">
  <div class="pm-box" id="pmbox">
   <button class="pm-x" onclick="closePop()" aria-label="Close">&times;</button>
@@ -283,12 +305,105 @@ function cartPage(){
   <div class="qty"><button onclick="chg('${esc(i)}',-1)" aria-label="Remove one">&minus;</button><span>${q}</span><button onclick="chg('${esc(i)}',1)" aria-label="Add one">+</button></div></div>`}).join("");
  return `<button class="back" onclick="go('home')">&#8249; Keep shopping</button><h2>My Order</h2>
  <div class="panel">${rows}<div class="tot"><span>Total</span><span>${money(tot)}${ask?"+":""}</span></div>${ask?'<p class="sub">Some items need a price check. We confirm on WhatsApp.</p>':""}
- <label class="field">Your name<input id="nm" autocomplete="name"></label>
- <label class="field">Pickup or delivery<select id="mode"><option>Pickup</option><option>Delivery</option></select></label>
- <label class="field">Address (for delivery)<input id="ad" autocomplete="street-address"></label>
- <label class="field">Notes<textarea id="nt" rows="2"></textarea></label>
- ${S.cardPay?'<label class="field">Payment<select id="paym"><option value="etransfer">Interac e-Transfer</option><option value="card">Card (Square payment link)</option></select></label>':'<p class="sub"><b>Payment: Interac e-Transfer.</b> We show the payment steps after you send your order.</p>'}
+ <label class="field">Your name<input id="nm" data-k="nm" value="${esc(ship.nm)}" autocomplete="name"></label>
+ <label class="field">Pickup or delivery<select id="mode" data-k="mode">${options(["Pickup","Delivery"],ship.mode)}</select></label>
+ ${addressForm()}
+ <label class="field">Notes<textarea id="nt" data-k="notes" rows="2" placeholder="Buzzer code, delivery time...">${esc(ship.notes)}</textarea></label>
+ ${S.cardPay?'<label class="field">Payment<select id="paym" data-k="pay"><option value="etransfer">Interac e-Transfer</option><option value="card" ${ship.pay==="card"?"selected":""}>Card (Square payment link)</option></select></label>':'<p class="sub"><b>Payment: Interac e-Transfer.</b> We show the payment steps after you send your order.</p>'}
  <button class="big" onclick="sendOrder()">Send order on WhatsApp</button></div>${lastLink()}`}
+
+/* ---------- Canadian delivery address and map pin ---------- */
+const ship={nm:"",mode:"Pickup",unit:"",street:"",city:"",prov:"",postal:"",notes:"",pay:"etransfer",pin:null,looked:false};
+const PROVINCES={AB:"Alberta",BC:"British Columbia",MB:"Manitoba",NB:"New Brunswick",NL:"Newfoundland and Labrador",NS:"Nova Scotia",NT:"Northwest Territories",NU:"Nunavut",ON:"Ontario",PE:"Prince Edward Island",QC:"Quebec",SK:"Saskatchewan",YT:"Yukon"};
+const POSTAL=/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] \d[ABCEGHJ-NPRSTV-Z]\d$/;
+const postalForm=v=>{const t=String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");return t.length===6?t.slice(0,3)+" "+t.slice(3):String(v||"").toUpperCase().trim()};
+const options=(list,chosen)=>list.map(o=>`<option ${o===chosen?"selected":""}>${o}</option>`).join("");
+const mapLink=p=>`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+function addressForm(){
+ const field=(k,label,auto,extra="")=>`<label class="field">${label}<input id="a_${k}" data-k="${k}" value="${esc(ship[k])}" autocomplete="${auto}" ${extra}></label>`;
+ return `<div class="addr" id="addr" ${ship.mode==="Delivery"?"":"hidden"}>
+ <h3>Delivery address</h3>
+ <div class="reach pick"><button type="button" onclick="openMap(true)">Use my location</button><button type="button" onclick="openMap()">Pick on map</button></div>
+ ${ship.pin?`<div class="pinned"><span><b>Map pin saved</b><a href="${mapLink(ship.pin)}" target="_blank" rel="noopener">Check it in Google Maps</a></span><button type="button" class="chip" onclick="ship.pin=null;ship.looked=false;render(true)">Remove</button></div>`:""}
+ ${ship.looked?'<p class="found">Address filled from your pin. Please check it. <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Powered by Geoapify</a>, &copy; OpenStreetMap contributors</p>':""}
+ ${field("street","Street number and name","address-line1",'placeholder="123 Main Street"')}
+ ${field("unit","Apartment / unit (if any)","address-line2",'placeholder="12"')}
+ ${field("city","City","address-level2")}
+ <div class="pair"><label class="field">Province<select id="a_prov" data-k="prov" autocomplete="address-level1"><option value="">Choose</option>${Object.entries(PROVINCES).map(([k,v])=>`<option value="${k}" ${k===ship.prov?"selected":""}>${v}</option>`).join("")}</select></label>
+ ${field("postal","Postal code","postal-code",'placeholder="A1A 1A1" maxlength="7" autocapitalize="characters"')}</div></div>`}
+// keep what the customer typed when the page redraws
+function typed(e){const k=e.target.dataset&&e.target.dataset.k;if(!k)return;ship[k]=e.target.value;
+ if(k==="mode"&&$("#addr"))$("#addr").hidden=ship.mode!=="Delivery"}
+app.addEventListener("input",typed);
+app.addEventListener("change",e=>{typed(e);if(e.target.dataset.k==="postal")e.target.value=ship.postal=postalForm(ship.postal)});
+// Canada Post style: unit-number street, city province  postal code
+function addressLine(){const unit=ship.unit.trim().replace(/^(apartment|apt\.?|unit|suite|#)\s*/i,"");
+ return `${unit?unit+"-":""}${ship.street.trim()}, ${ship.city.trim()} ${ship.prov}  ${postalForm(ship.postal)}`}
+function addressProblem(){
+ if(!ship.street.trim())return ["street","Enter your street number and name"];
+ if(!ship.city.trim())return ["city","Enter your city"];
+ if(!ship.prov)return ["prov","Choose your province"];
+ if(!POSTAL.test(postalForm(ship.postal)))return ["postal","Enter a Canadian postal code, like A1A 1A1"];
+ return null}
+
+let map=null, mapOpen=0, mapLibrary=null;
+function loadMapLibrary(){
+ return mapLibrary||(mapLibrary=new Promise((ok,no)=>{
+  const css=document.createElement("link");css.rel="stylesheet";css.href="vendor/leaflet/leaflet.css";document.head.appendChild(css);
+  const js=document.createElement("script");js.src="vendor/leaflet/leaflet.js";js.onload=ok;js.onerror=()=>{mapLibrary=null;js.remove();no()};document.head.appendChild(js)}))}
+const mapSay=m=>$("#mapmsg").textContent=m;
+async function openMap(locate){
+ const session=++mapOpen;
+ history.pushState({map:1},"");$("#toast").classList.remove("show");$("#mapm").classList.add("show");document.body.style.overflow="hidden";
+ mapSay("Loading the map...");
+ try{await loadMapLibrary()}catch(e){return mapSay("The map could not load. Check your connection, or type your address instead.")}
+ if(session!==mapOpen||!$("#mapm").classList.contains("show"))return;
+ if(!map){map=L.map("map",{zoomControl:true});
+  L.tileLayer(S.mapTiles||"https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map)}
+ map.invalidateSize();
+ if(ship.pin)map.setView([ship.pin.lat,ship.pin.lng],18);else map.setView([56,-96],3);
+ mapSay("Move the map until the pin is on your door.");
+ if(locate)myLocation()}
+function myLocation(){
+ const session=mapOpen;
+ if(!navigator.geolocation)return mapSay("This phone cannot share its location. Move the map to your door.");
+ mapSay("Finding your location...");
+ navigator.geolocation.getCurrentPosition(pos=>{
+  if(session!==mapOpen||!map)return;
+  map.setView([pos.coords.latitude,pos.coords.longitude],18);
+  mapSay(`Accurate to about ${Math.max(5,Math.round(pos.coords.accuracy))} m. Move the map until the pin is on your door.`)},
+ err=>{if(session!==mapOpen)return;mapSay(err.code===1?"Location is blocked. Allow it in your browser settings, or move the map to your door.":"Could not find your location. Move the map to your door.")},
+ {enableHighAccuracy:true,timeout:15000,maximumAge:0})}
+// rough outline of Canada, used when address lookup is off
+const roughlyCanada=(lat,lng)=>lat>=41.6&&lat<=83.2&&lng>=-141.1&&lng<=-52.5;
+async function useSpot(){
+ if(!map)return;
+ if(map.getZoom()<15)return mapSay("Zoom in closer until you can see your building.");
+ const c=map.getCenter().wrap(), pin={lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6)};
+ if(!roughlyCanada(pin.lat,pin.lng))return mapSay("That spot is outside Canada. Move the map to your delivery address.");
+ let found=null;
+ if(S.geoKey){
+  mapSay("Finding the address...");$("#usespot").disabled=true;
+  const session=mapOpen;
+  try{
+   const r=await fetch(`https://api.geoapify.com/v1/geocode/reverse?lat=${pin.lat}&lon=${pin.lng}&format=json&lang=en&apiKey=${encodeURIComponent(S.geoKey)}`);
+   if(r.ok)found=((await r.json()).results||[])[0]||null}catch(e){}
+  $("#usespot").disabled=false;
+  if(session!==mapOpen||!$("#mapm").classList.contains("show"))return;
+  if(found&&found.country_code&&found.country_code!=="ca")return mapSay("That spot is outside Canada. Move the map to your delivery address.")}
+ ship.pin=pin;ship.mode="Delivery";ship.looked=false;
+ if(found){
+  // replace the address with the one at the pin; unit numbers cannot be detected
+  ship.street=[found.housenumber,found.street].filter(Boolean).join(" ");
+  ship.city=found.city||found.town||found.village||"";
+  ship.prov=PROVINCES[found.state_code]?found.state_code:"";
+  const code=postalForm(found.postcode);ship.postal=POSTAL.test(code)?code:"";
+  ship.unit="";ship.looked=true}
+ closeMap();render(true);
+ toast(found?"Check your address and add your unit number":"Pin saved. Now check the address fields")}
+function hideMap(){if(!$("#mapm").classList.contains("show"))return;mapOpen++;$("#mapm").classList.remove("show");document.body.style.overflow=""}
+function closeMap(){if(history.state&&history.state.map)history.back();hideMap()}
+addEventListener("popstate",hideMap);
 
 /* ---------- Payment: manual Interac e-Transfer ---------- */
 const ORDER_KEY="mimi_last_order";
@@ -342,12 +457,15 @@ function zoom(b){const v=$("#view");v.querySelector("img").src=b.querySelector("
 function wa(t){open("https://wa.me/"+String(S.whatsapp||"").replace(/\D/g,"")+"?text="+encodeURIComponent(t),"_blank")}
 function sendOrder(){
  if(status!=="ready"){toast("Still loading. Try again");return}
- const nm=$("#nm").value.trim();if(!nm){toast("Please enter your name");$("#nm").focus();return}
+ const nm=ship.nm.trim();if(!nm){toast("Please enter your name");$("#nm").focus();return}
  const ids=Object.keys(cart).filter(find);if(!ids.length){toast("Your order is empty");return}
  let tot=0,ask=false,l=ids.map(i=>{const p=find(i),q=cart[i];if(p.price==null)ask=true;else tot+=p.price*q;return `- ${q} x ${p.name}${p.price==null?" (price?)":" ("+money(p.price*q)+")"}`}).join("\n");
+ const delivery=ship.mode==="Delivery", problem=delivery&&addressProblem();
+ if(problem){toast(problem[1]);$("#a_"+problem[0]).focus();return}
+ const where=delivery?`Delivery\nAddress: ${addressLine()}${ship.pin?"\nMap pin: "+mapLink(ship.pin):""}`:"Pickup";
  const no=orderNumber();
  const method=S.cardPay&&$("#paym")&&$("#paym").value==="card"?"card":"etransfer";
- const text=`New order ${no} from ${nm}\n\n${l}\n\nTotal: ${money(tot)}${ask?"+":""}\nPayment: ${method==="card"?"Card (please send a Square payment link)":"Interac e-Transfer"}\n${$("#mode").value}${$("#ad").value?": "+$("#ad").value:""}${$("#nt").value?"\nNotes: "+$("#nt").value:""}`;
+ const text=`New order ${no} from ${nm}\n\n${l}\n\nTotal: ${money(tot)}${ask?"+":""}\nPayment: ${method==="card"?"Card (please send a Square payment link)":"Interac e-Transfer"}\n${where}${ship.notes.trim()?"\nNotes: "+ship.notes.trim():""}`;
  keepOrder({no,total:tot,ask,method,text,cart:{...cart}});
  wa(text);cart={};upd();go("pay")}
 function sendCooked(){
@@ -376,7 +494,7 @@ async function load(){
  render(true)}
 addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(PAGES[h]&&h!==page){page=h;render();scrollTo(0,0)}});
 addEventListener("resize",fit);addEventListener("orientationchange",()=>setTimeout(fit,200));
-addEventListener("keydown",e=>{if(e.key==="Escape"){menu(false);closePop();$("#view").classList.remove("show")}});
+addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#mapm").classList.contains("show"))closeMap();menu(false);closePop();$("#view").classList.remove("show")}});
 $("#brand").textContent=STORE;
 if(PAGES[location.hash.slice(1)])page=location.hash.slice(1);
 fit();render();load();

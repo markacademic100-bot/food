@@ -19,6 +19,13 @@ Card (Square): set `cardPay` to `true` (Admin, Settings, Payments once connected
 
 Not built yet: automatic payment confirmation. It needs the bank or provider's API and a server (for example Cloudflare Pages Functions).
 
+## Delivery address and map pin
+
+Delivery orders use Canadian address fields (province list, postal code check). Customers can pin their door on a map; the order includes a Google Maps link.
+
+- Map: Leaflet (`vendor/leaflet/`) with tiles from `settings.mapTiles` (OpenStreetMap by default: best effort, no guarantee, see its tile usage policy).
+- Address from pin: set `settings.geoKey` to a Geoapify API key. Empty means customers type the address.
+
 ## Admin app
 
 Open `/admin-app/` on the phone and install it (Android: menu, Install app. iPhone: Share, Add to Home Screen).
