@@ -15,7 +15,11 @@ Test locally with a web server (`python3 -m http.server`); opening the file dire
 
 Open `/admin-app/` on the phone and install it (Android: menu, Install app. iPhone: Share, Add to Home Screen).
 
-First login on a phone: `admin` / `admin`, then enter once a GitHub fine-grained token (this repository only, **Contents: Read and write**) and a records password (10+ characters). The login can be changed in Settings and applies to that phone only. The login alone gives no access to the store; the token does.
+Starting login: `admin` / `admin`. It can be changed in Settings and applies to that phone only.
+
+**Practice mode (current):** `CONNECT=false` in `admin-app/index.html`. Changes and sales stay on the phone and the website does not change.
+
+Set `CONNECT=true` to save to the website. Each phone then asks once for a GitHub fine-grained token (this repository only, **Contents: Read and write**) and a records password (10+ characters). Practice data is not transferred. The notes below apply to connected mode.
 
 Each product can have up to 8 photos; the first is the main one.
 

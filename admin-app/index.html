@@ -77,6 +77,8 @@ h3{font:800 17px var(--d);margin:18px 0 8px}
 .err{color:var(--chili);font-weight:700;margin-bottom:10px}
 details{margin-top:12px;font-size:14px}summary{cursor:pointer;font-weight:700;color:var(--green2)}ol{padding-left:20px;margin-top:6px}
 a{color:var(--green2)}
+.mode{max-width:696px;margin:12px auto 0;padding:9px 12px;border:1.5px solid var(--palm);background:#fff6dc;border-radius:12px;font-size:13.5px;line-height:1.35}
+@media(max-width:720px){.mode{margin:12px 12px 0}}
 .signin{max-width:420px;margin:0 auto}
 .logo{display:block;width:92px;height:92px;border-radius:22px;margin:6px auto 12px}
 .signin h2{text-align:center}
@@ -92,11 +94,14 @@ a{color:var(--green2)}
  <div class="top"><b>MIMI Admin</b><div><a href="../" target="_blank" rel="noopener">View site</a><button id="out" hidden>Sign out</button></div></div>
  <nav class="tabs" id="tabs" hidden></nav>
 </header>
+<p class="mode" id="mode" hidden><b>Practice mode.</b> Changes are saved on this phone only. The website does not change yet.</p>
 <main id="app"></main>
 <div class="busy" id="busy" hidden><div id="busytext">Saving&hellip;</div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
+// false: no GitHub key is asked and changes stay on this phone. true: changes are saved to the website.
+const CONNECT=false;
 const OWNER="markacademic100-bot", REPO="food", MAIN="main";
 const SALES_BRANCH="admin-data", SALES_FILE="private/sales.enc.json"; // separate branch: saving a sale does not rebuild the site
 const STORE_FILE="data/store.json", KEY="mimi_admin_app", SESSION="mimi_admin_session";
@@ -115,7 +120,8 @@ const day=s=>new Date(s+"T12:00");
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const monday=d=>addDays(d,-((d.getDay()+6)%7));
 const short=d=>d.toLocaleDateString("en-CA",{month:"short",day:"numeric"});
-const mediaUrl=src=>src&&/^(images|media)\//.test(src)?`https://raw.githubusercontent.com/${OWNER}/${REPO}/${MAIN}/${src}`:src;
+const localFiles=new Map(); // photos and videos kept on this phone while not connected
+const mediaUrl=src=>localFiles.get(src)||(src&&/^(images|media)\//.test(src)?(CONNECT?`https://raw.githubusercontent.com/${OWNER}/${REPO}/${MAIN}/${src}`:"../"+src):src);
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),3500)}
 async function busy(text,fn){
  $("#busytext").textContent=text;$("#busy").hidden=false;
@@ -151,6 +157,7 @@ async function commit(branch,message,build){
 const photosOf=p=>[p.img,...(p.imgs||[])].filter(Boolean);
 const parseStore=t=>{if(t==null)throw new Error("Store data file is missing.");const s=JSON.parse(t);s.settings=s.settings||{};s.products=s.products||[];s.reviews=s.reviews||[];return s};
 async function saveStore(message,change,uploads=[]){
+ if(!CONNECT)return saveStoreLocal(change,uploads);
  const blobs=[];
  for(const u of uploads){const b=await api("/git/blobs",{method:"POST",body:{content:u.base64,encoding:"base64"}});blobs.push({path:u.path,sha:b.sha})}
  store=await commit(MAIN,message,async ref=>{
@@ -164,6 +171,31 @@ async function saveStore(message,change,uploads=[]){
    const have=new Set((await api(`/git/trees/${ref}?recursive=1`)).tree.map(f=>f.path));
    unused.filter(p=>have.has(p)).forEach(path=>tree.push({path,sha:null}))}
   return {tree,result:s}})}
+
+/* ---------- On-phone storage (used while CONNECT is false) ---------- */
+let dbOpen=null;
+const database=()=>dbOpen||(dbOpen=new Promise((ok,no)=>{const r=indexedDB.open("mimi_admin_local",1);
+ r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>{dbOpen=null;no(new Error("This browser cannot save data. Turn off private browsing."))}}));
+async function idb(mode,run){
+ const d=await database();
+ return new Promise((ok,no)=>{const t=d.transaction("kv",mode),r=run(t.objectStore("kv"));
+  t.oncomplete=()=>ok(r.result);t.onabort=t.onerror=()=>no(new Error("Could not save on this phone. Storage may be full."))})}
+const dbGet=k=>idb("readonly",o=>o.get(k)), dbPut=(k,v)=>idb("readwrite",o=>o.put(v,k)), dbDel=k=>idb("readwrite",o=>o.delete(k));
+function showFile(path,blob){if(localFiles.has(path))URL.revokeObjectURL(localFiles.get(path));localFiles.set(path,URL.createObjectURL(blob))}
+async function loadLocal(){
+ for(const k of await idb("readonly",o=>o.getAllKeys()))if(k.startsWith("file:"))showFile(k.slice(5),await dbGet(k));
+ let s=await dbGet("store");
+ if(!s){const r=await fetch("../data/store.json",{cache:"no-store"}).catch(()=>null);
+  if(!r||!r.ok)throw new Error("Could not load the products. Check your connection.");s=await r.json()}
+ store=parseStore(JSON.stringify(s));
+ sales=await dbGet("sales")||[]}
+async function saveStoreLocal(change,uploads){
+ const s=parseStore(JSON.stringify(await dbGet("store")||store));
+ const removed=change(s)||[];
+ for(const u of uploads){await dbPut("file:"+u.path,u.blob);showFile(u.path,u.blob)}
+ await dbPut("store",s);store=s;
+ const used=new Set([...s.products.flatMap(photosOf),...s.reviews.flatMap(r=>(r.media||[]).map(m=>m.src))]);
+ for(const path of removed)if(localFiles.has(path)&&!used.has(path)){await dbDel("file:"+path);URL.revokeObjectURL(localFiles.get(path));localFiles.delete(path)}}
 
 /* ---------- Encryption (sales records are private even though the repository is public) ---------- */
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
@@ -198,6 +230,7 @@ async function loadSales(){
   catch(e){if(e.status!==422)throw e}}
  await saveSales("Start sales records",l=>l)}
 async function saveSales(message,change){
+ if(!CONNECT){const list=change(await dbGet("sales")||[]);await dbPut("sales",list);sales=list;return}
  sales=await commit(SALES_BRANCH,message,async ref=>{
   const text=await readFile(SALES_FILE,ref);
   const box=text==null?null:JSON.parse(text);
@@ -214,7 +247,7 @@ async function keepOnPhone(){
  const box=await seal({user:me.user,token,recordsKey},me.pass);
  try{localStorage.setItem(KEY,JSON.stringify(box))}catch(e){toast("This browser cannot keep your setup. You will need the key next time.")}}
 const badKey=e=>e.status===401||e.status===403||/cannot (save|access)/.test(e.message);
-function signedOutScreen(html){$("#tabs").hidden=true;$("#out").hidden=true;app.innerHTML=`<div class="signin">${html}</div>`;scrollTo(0,0)}
+function signedOutScreen(html){$("#tabs").hidden=true;$("#mode").hidden=true;$("#out").hidden=true;app.innerHTML=`<div class="signin">${html}</div>`;scrollTo(0,0)}
 
 let installEvt=null;
 const installed=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
@@ -241,17 +274,21 @@ function loginView(error){
   const user=$("#un").value.trim().toLowerCase(), pass=$("#pw").value, box=saved(), wrong="Wrong username or password.";
   if(!box){
    if(user!==FIRST_USER||pass!==FIRST_PASS)return loginView(wrong);
-   me={user,pass};return connectView()}
+   me={user,pass};
+   if(CONNECT)return connectView();
+   if(!await busy("Signing in…",open_))loginView("Could not open the app. Check your connection and try again.");
+   return}
   let err="",reconnect=false;
   await busy("Signing in…",async()=>{
    let cfg;
    try{cfg=await unseal(box,pass)}catch(x){err=wrong;return}
    if(cfg.user!==user){err=wrong;return}
    me={user,pass};token=cfg.token;recordsKey=cfg.recordsKey;
-   try{await open_()}catch(x){err=x.message;reconnect=badKey(x)}});
+   if(CONNECT&&!token){reconnect=true;return}
+   try{await open_()}catch(x){err=x.message;reconnect=CONNECT&&badKey(x)}});
   if(reconnect)connectView(err);else if(err){token=recordsKey="";loginView(err)}};
  if($("#reset"))$("#reset").onclick=()=>{
-  if(!confirm("Reset the login on this phone? You will need the GitHub key and the records password again."))return;
+  if(!confirm(CONNECT?"Reset the login on this phone? You will need the GitHub key and the records password again.":"Reset the login on this phone to the starting login? Your saved changes stay."))return;
   try{localStorage.removeItem(KEY)}catch(e){}me=null;loginView()}}
 
 function connectView(error){
@@ -281,12 +318,15 @@ function connectView(error){
   if(err){token=recordsKey="";connectView(err)}}}
 
 async function open_(){
- const repo=await api("");
- if(repo.permissions&&!repo.permissions.push)throw new Error("This key cannot save changes. Give it Contents: Read and write.");
- const ref=await head(MAIN);
- store=parseStore(await readFile(STORE_FILE,ref));
- await loadSales();
+ if(CONNECT){
+  const repo=await api("");
+  if(repo.permissions&&!repo.permissions.push)throw new Error("This key cannot save changes. Give it Contents: Read and write.");
+  const ref=await head(MAIN);
+  store=parseStore(await readFile(STORE_FILE,ref));
+  await loadSales();
+ }else await loadLocal();
  remember();
+ $("#mode").hidden=CONNECT;
  $("#tabs").hidden=false;$("#out").hidden=false;weekStart=monday(new Date());render()}
 $("#out").onclick=()=>{try{sessionStorage.removeItem(SESSION)}catch(e){}me=null;token=recordsKey="";store=null;sales=[];keys.clear();edit=null;tab="sales";search=catFilter="";dropPending();loginView()};
 
@@ -296,7 +336,7 @@ function render(){
  ({sales:salesView,products:productsView,reviews:reviewsView,settings:settingsView})[tab]()}
 $("#tabs").onclick=e=>{const k=e.target.dataset.tab;if(k){tab=k;edit=null;dropPending();render();scrollTo(0,0)}};
 const on=(sel,ev,fn)=>app.querySelectorAll(sel).forEach(el=>el.addEventListener(ev,e=>fn(el,e)));
-const SITE_NOTE="Saved. The website updates in about a minute.";
+const SITE_NOTE=CONNECT?"Saved. The website updates in about a minute.":"Saved on this phone only. The website is not changed.";
 
 /* Sales */
 const sum=l=>l.reduce((a,s)=>a+s.total,0);
@@ -363,7 +403,7 @@ async function prepare(file,max){
   return {type:"video",blob:file,path:`media/${uid("v")}.${ext}`,url:URL.createObjectURL(file)}}
  const blob=await shrink(file,max);
  return {type:"image",blob,path:`media/${uid("i")}.jpg`,url:URL.createObjectURL(blob)}}
-const uploadsOf=async list=>{const out=[];for(const m of list)out.push({path:m.path,base64:await toBase64(m.blob)});return out};
+const uploadsOf=async list=>{const out=[];for(const m of list)out.push({path:m.path,blob:m.blob,base64:CONNECT?await toBase64(m.blob):""});return out};
 const thumb=(m,src)=>m.type==="video"?`<video src="${esc(src)}" muted playsinline preload="metadata"></video>`:`<img src="${esc(src)}" alt="" loading="lazy">`;
 
 /* Products */
