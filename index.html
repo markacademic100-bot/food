@@ -33,11 +33,18 @@ body.home main{flex:none;gap:10px;padding:10px 14px 10px;display:flex;flex-direc
 .hero h1{font:800 20px/1.08 var(--d);letter-spacing:-.02em}
 .hero p{margin-top:5px;color:#cfe3d6;font-size:12.5px;line-height:1.3}
 .dash{display:grid;grid-template-columns:1fr 1fr;gap:10px;grid-auto-rows:var(--row,clamp(66px,19vw,96px))}
-.sf{flex:none;margin-top:8px;background:var(--green);color:#fff;border-radius:24px 24px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));text-align:center}
-body.home .sf{flex:1;margin-top:0;min-height:76px}
-.sf i{display:block;width:34px;height:3px;border-radius:2px;background:var(--palm);margin:0 auto 8px}
-.sf b{display:block;font:800 16px var(--d)}
-.sf span{display:block;color:#cfe3d6;font-size:13px;margin-top:3px}
+.sf{flex:none;margin-top:8px;background:var(--green);color:#fff;border-radius:24px 24px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));text-align:left}
+body.home .sf{flex:1;margin-top:0;min-height:100px;padding-top:14px}
+.sf-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sf b{display:block;font:800 17px/1.15 var(--d)}
+.sf-sub{display:block;color:#cfe3d6;font-size:12.5px;margin-top:2px}
+.sf-cta{flex:none;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:12px;padding:8px 14px;font:700 13px var(--b);cursor:pointer;min-height:40px}
+.sf-cta:active{background:rgba(255,255,255,.12)}
+.sf-links{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:14px}
+.sf-links a{color:#e3efe7;font-size:13px;text-decoration:none;padding:5px 0}
+body.home .sf-links{display:none}
+.sf-line{height:1px;background:rgba(255,255,255,.16);margin:12px 0 9px}
+.sf-copy{color:#8fb3a1;font-size:11px;line-height:1.3}
 .mini{position:relative;border:0;padding:0;border-radius:18px;overflow:hidden;background:var(--green2);color:#fff;text-align:left;cursor:pointer;animation:up .5s both;animation-delay:calc(.12s + var(--i)*.06s);transition:transform .15s}
 .mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mini::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(10,30,22,.92) 6%,rgba(10,30,22,.08) 78%)}
@@ -255,7 +262,7 @@ function fit(){
  const hero=$(".hero");if(!hero)return;
  const vv=window.visualViewport;
  const H=Math.min(innerHeight,document.documentElement.clientHeight,vv?vv.height:1e9);
- const used=$("header").offsetHeight+hero.offsetHeight+50+92;
+ const used=$("header").offsetHeight+hero.offsetHeight+50+108;
  const row=Math.max(62,Math.min(170,Math.floor((H-used)/3)));
  document.documentElement.style.setProperty("--row",row+"px")}
 function render(keep){
@@ -267,7 +274,7 @@ addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(PAGES[h]&&h
 addEventListener("resize",fit);addEventListener("orientationchange",()=>setTimeout(fit,200));if(window.visualViewport)visualViewport.addEventListener("resize",fit);if(document.fonts)document.fonts.ready.then(fit);
 addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
 $("#brand").textContent=STORE;
-$("#foot").innerHTML=`<i></i><b>${esc(STORE)}</b><span>Pickup &amp; delivery</span>`;
+$("#foot").innerHTML=`<div class="sf-top"><div><b>${esc(STORE)}</b><span class="sf-sub">Pickup &amp; delivery</span></div><button class="sf-cta" onclick="go('about')">Contact us</button></div><nav class="sf-links" aria-label="Footer">${["meat","leaf","pantry","cooked","drinks","cart"].map(k=>`<a href="#${k}" onclick="event.preventDefault();go('${k}')">${PAGES[k].t}</a>`).join("")}</nav><div class="sf-line"></div><div class="sf-copy">&copy; 2026 ${esc(STORE)}. All rights reserved.</div>`;
 if(PAGES[location.hash.slice(1)])page=location.hash.slice(1);
 render();
 </script>
