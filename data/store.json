@@ -1,0 +1,339 @@
+{
+ "settings": {
+  "whatsapp": "16479231733",
+  "phone": "+1 (647) 923-1733",
+  "email": "",
+  "address": "",
+  "hours": "",
+  "about": "MIMI L'Afro Mart Inc brings you the taste of home: fresh, dried and cooked-to-order foods.\n\nBrowse the sections, add what you need and send your order to us on WhatsApp. Pickup and delivery are available.",
+  "terms": "Orders\nAn order is confirmed only after we reply to confirm availability, price and pickup or delivery time.\n\nPrices\nPrices are in Canadian dollars and may change. Items marked Ask price are quoted before you confirm.\n\nPayment and delivery\nPayment and delivery details are agreed with you when the order is confirmed.\n\nFood and allergies\nTell us about any allergy before you order. Please refrigerate or freeze perishable items promptly.\n\nProblems with an order\nContact us as soon as possible after pickup or delivery so we can help.",
+  "privacy": "This website does not ask you to create an account.\n\nThe details you type in an order (such as your name, address and notes) are placed into a WhatsApp message. We receive them only when you send that message, and we use them to prepare and deliver your order.\n\nTo ask us to delete your details, contact us."
+ },
+ "products": [
+  {
+   "id": "p0013",
+   "name": "Goat Meat",
+   "price": 20,
+   "note": "1 pack",
+   "cat": "meat",
+   "img": "images/0013.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0014",
+   "name": "Intestine",
+   "price": 20,
+   "note": "1 pack",
+   "cat": "meat",
+   "img": "images/0014.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0036",
+   "name": "Cow Skin",
+   "price": 25,
+   "note": "1 pack",
+   "cat": "meat",
+   "img": "images/0036.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0031",
+   "name": "Chicken, 10kg box",
+   "price": 45,
+   "note": "",
+   "cat": "meat",
+   "img": "images/0031.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0034",
+   "name": "Fresh Strip",
+   "price": 25,
+   "note": "1 pack",
+   "cat": "meat",
+   "img": "images/0034.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0045",
+   "name": "Smoked Turkey",
+   "price": null,
+   "note": "Ask for price",
+   "cat": "meat",
+   "img": "images/0045.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0015",
+   "name": "Boneless Stockfish",
+   "price": 15,
+   "note": "1 pack",
+   "cat": "meat",
+   "img": "images/0015.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0020",
+   "name": "Dry Fish",
+   "price": 10,
+   "note": "1 pack",
+   "cat": "meat",
+   "img": "images/0020.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0032",
+   "name": "Horse Mackerel",
+   "price": 50,
+   "note": "7 fish",
+   "cat": "meat",
+   "img": "images/0032.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0047",
+   "name": "White Bass",
+   "price": 50,
+   "note": "1 very large, or 4 for $50",
+   "cat": "meat",
+   "img": "images/0047.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0035",
+   "name": "Fish Roll",
+   "price": 50,
+   "note": "small tray",
+   "cat": "meat",
+   "img": "images/0035.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0016",
+   "name": "Potato Leaves",
+   "price": 22,
+   "note": "800g, 3 for $22",
+   "cat": "leaf",
+   "img": "images/0016.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0028",
+   "name": "Cassava Leaves",
+   "price": 22,
+   "note": "800g, 3 for $22",
+   "cat": "leaf",
+   "img": "images/0028.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0030",
+   "name": "Fresh Eru",
+   "price": 20,
+   "note": "3 for $20",
+   "cat": "leaf",
+   "img": "images/0030.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0019",
+   "name": "Spinach",
+   "price": 5,
+   "note": "1 pack",
+   "cat": "leaf",
+   "img": "images/0019.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0038",
+   "name": "Boiled Sweet Bitterleaf",
+   "price": 50,
+   "note": "",
+   "cat": "leaf",
+   "img": "images/0038.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0018",
+   "name": "Yellow Garri",
+   "price": 12,
+   "note": "1 pack",
+   "cat": "pantry",
+   "img": "images/0018.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0026",
+   "name": "White Garri",
+   "price": 10,
+   "note": "$10, $12 or $15 pack. Pick size when ordering",
+   "cat": "pantry",
+   "img": "images/0026.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0027",
+   "name": "Water Fufu",
+   "price": 10,
+   "note": "1 pack",
+   "cat": "pantry",
+   "img": "images/0027.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0017",
+   "name": "Bobolo",
+   "price": 10,
+   "note": "1 pack",
+   "cat": "pantry",
+   "img": "images/0017.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0021",
+   "name": "Koki Beans",
+   "price": 10,
+   "note": "1 pack",
+   "cat": "pantry",
+   "img": "images/0021.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0041",
+   "name": "Soya Beans",
+   "price": 10,
+   "note": "1 pack",
+   "cat": "pantry",
+   "img": "images/0041.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0029",
+   "name": "Moidou",
+   "price": 10,
+   "note": "",
+   "cat": "pantry",
+   "img": "images/0029.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0037",
+   "name": "Eguessi",
+   "price": 10,
+   "note": "",
+   "cat": "pantry",
+   "img": "images/0037.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0046",
+   "name": "Palm Oil",
+   "price": 18,
+   "note": "",
+   "cat": "pantry",
+   "img": "images/0046.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0022",
+   "name": "Country Onions",
+   "price": 5,
+   "note": "",
+   "cat": "pantry",
+   "img": "images/0022.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0023",
+   "name": "Mbongo Spices",
+   "price": 5,
+   "note": "",
+   "cat": "pantry",
+   "img": "images/0023.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0024",
+   "name": "Achu Spices",
+   "price": 5,
+   "note": "",
+   "cat": "pantry",
+   "img": "images/0024.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0025",
+   "name": "Soya Meat Spices",
+   "price": 5,
+   "note": "",
+   "cat": "pantry",
+   "img": "images/0025.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0033",
+   "name": "Njasaga",
+   "price": 5,
+   "note": "",
+   "cat": "pantry",
+   "img": "images/0033.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0040",
+   "name": "Bebee",
+   "price": 5,
+   "note": "",
+   "cat": "pantry",
+   "img": "images/0040.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0042",
+   "name": "Lime Stone",
+   "price": 5,
+   "note": "",
+   "cat": "pantry",
+   "img": "images/0042.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0043",
+   "name": "Curry",
+   "price": 7,
+   "note": "",
+   "cat": "pantry",
+   "img": "images/0043.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0044",
+   "name": "Jollof Rice Spices",
+   "price": 7,
+   "note": "",
+   "cat": "pantry",
+   "img": "images/0044.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0048",
+   "name": "Very Hot Pepper",
+   "price": 20,
+   "note": "1 pack",
+   "cat": "pantry",
+   "img": "images/0048.jpg",
+   "hidden": false
+  },
+  {
+   "id": "p0039",
+   "name": "Akara and Banana",
+   "price": 90,
+   "note": "small tray. Cooked to order",
+   "cat": "cooked",
+   "img": "images/0039.jpg",
+   "hidden": false
+  }
+ ],
+ "reviews": []
+}
