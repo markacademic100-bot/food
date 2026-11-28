@@ -44,6 +44,7 @@ body.home .sf{flex:1;margin-top:0;min-height:100px;padding-top:14px}
 .sf-links a{color:#e3efe7;font-size:13px;text-decoration:none;padding:5px 0}
 body.home .sf-links{display:none}
 .sf-line{height:1px;background:rgba(255,255,255,.16);margin:12px 0 9px}
+body.tight .hero{padding:9px 12px}body.tight .hero p{display:none}body.tight .logo{width:84px}
 .sf-copy{color:#8fb3a1;font-size:11px;line-height:1.3}
 .mini{position:relative;border:0;padding:0;border-radius:18px;overflow:hidden;background:var(--green2);color:#fff;text-align:left;cursor:pointer;animation:up .5s both;animation-delay:calc(.12s + var(--i)*.06s);transition:transform .15s}
 .mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -262,8 +263,11 @@ function fit(){
  const hero=$(".hero");if(!hero)return;
  const vv=window.visualViewport;
  const H=Math.min(innerHeight,document.documentElement.clientHeight,vv?vv.height:1e9);
- const used=$("header").offsetHeight+hero.offsetHeight+50+108;
- const row=Math.max(62,Math.min(170,Math.floor((H-used)/3)));
+ const narrow=innerWidth<=700;
+ document.body.classList.toggle("tight",narrow&&H<640);
+ const buffer=narrow?56:0;
+ const used=$("header").offsetHeight+hero.offsetHeight+50+108+buffer;
+ const row=Math.max(54,Math.min(170,Math.floor((H-used)/3)));
  document.documentElement.style.setProperty("--row",row+"px")}
 function render(keep){
  const y=scrollY;
