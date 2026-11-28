@@ -11,6 +11,14 @@ Phone-first static site on GitHub Pages. No build step.
 
 Test locally with a web server (`python3 -m http.server`); opening the file directly will not load the data.
 
+## Payments
+
+Manual Interac e-Transfer. Set `payEmail` and `payName` in `data/store.json` (or Admin, Settings, Payments once connected). Until `payEmail` is set, customers are told the details will be sent on WhatsApp. The owner checks the bank account and records the sale.
+
+Card (Square): set `cardPay` to `true` (Admin, Settings, Payments once connected). Checkout then offers card, and the owner sends a Square payment link for the order total on WhatsApp.
+
+Not built yet: automatic payment confirmation. It needs the bank or provider's API and a server (for example Cloudflare Pages Functions).
+
 ## Admin app
 
 Open `/admin-app/` on the phone and install it (Android: menu, Install app. iPhone: Share, Add to Home Screen).

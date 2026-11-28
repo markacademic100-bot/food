@@ -112,7 +112,9 @@ h2{font:800 26px/1.1 var(--d);letter-spacing:-.01em;margin:6px 0 4px}
 .toast{position:fixed;left:50%;bottom:24px;width:max-content;max-width:92vw;transform:translate(-50%,40px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:60;font-weight:700}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .reach{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.reach a{display:grid;place-items:center;min-height:52px;border-radius:16px;background:var(--green);color:#fff;font:800 16px var(--d);text-decoration:none;text-align:center}
+.reach a,.reach button{display:grid;place-items:center;min-height:52px;border:0;border-radius:16px;background:var(--green);color:#fff;font:800 16px var(--d);text-decoration:none;text-align:center;cursor:pointer}
+.line.pay{align-items:center}.line.pay>div{min-width:0;overflow-wrap:anywhere}.line.pay small{display:block;color:var(--mute);font-weight:700}.line.pay b{font:800 19px var(--d);user-select:all}
+.steps{padding:14px 0 14px 20px;display:grid;gap:7px}
 .prose p{margin-bottom:12px;overflow-wrap:anywhere}.prose p:last-child{margin-bottom:0}
 .info{margin-bottom:10px;overflow-wrap:anywhere}.info a{color:var(--green2);font-weight:700}.info small{display:block;color:var(--mute);font-weight:700}
 .rev{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;overflow-wrap:anywhere}
@@ -181,6 +183,7 @@ const PAGES = {
  cooked:{t:"Cooked Meals",d:"Order and we cook",img:"0039"},
  drinks:{t:"Drinks",d:"Coming soon",img:"0048"},
  cart:{t:"My Order",d:"Review and send"},
+ pay:{t:"Payment"},
  contact:{t:"Contact",d:"Find us, message us"},
  about:{t:"About"},
  reviews:{t:"Reviews"},
@@ -273,7 +276,7 @@ function shop(cat){
 
 function cartPage(){
  const ids=Object.keys(cart);
- if(!ids.length)return `<button class="back" onclick="go('home')">&#8249; Back to dashboard</button><h2>My Order</h2><div class="empty">Your order is empty.<br>Browse the sections and tap Add to Cart.</div><button class="big green" onclick="go('meat')">Start with Meat &amp; Fish</button>`;
+ if(!ids.length)return `<button class="back" onclick="go('home')">&#8249; Back to dashboard</button><h2>My Order</h2>${lastLink()}<div class="empty">Your order is empty.<br>Browse the sections and tap Add to Cart.</div><button class="big green" onclick="go('meat')">Start with Meat &amp; Fish</button>`;
  let tot=0,ask=false;
  const rows=ids.map(i=>{const p=find(i),q=cart[i];if(p.price==null)ask=true;else tot+=p.price*q;
   return `<div class="line"><div><b>${esc(p.name)}</b><div class="note" style="font-size:13px;color:var(--mute)">${p.price==null?"Price to confirm":money(p.price)+" each"}</div></div>
@@ -284,7 +287,37 @@ function cartPage(){
  <label class="field">Pickup or delivery<select id="mode"><option>Pickup</option><option>Delivery</option></select></label>
  <label class="field">Address (for delivery)<input id="ad" autocomplete="street-address"></label>
  <label class="field">Notes<textarea id="nt" rows="2"></textarea></label>
- <button class="big" onclick="sendOrder()">Send order on WhatsApp</button></div>`}
+ ${S.cardPay?'<label class="field">Payment<select id="paym"><option value="etransfer">Interac e-Transfer</option><option value="card">Card (Square payment link)</option></select></label>':'<p class="sub"><b>Payment: Interac e-Transfer.</b> We show the payment steps after you send your order.</p>'}
+ <button class="big" onclick="sendOrder()">Send order on WhatsApp</button></div>${lastLink()}`}
+
+/* ---------- Payment: manual Interac e-Transfer ---------- */
+const ORDER_KEY="mimi_last_order";
+let order=null; // the last order sent, kept on this phone so it survives switching to the banking app
+try{order=JSON.parse(localStorage.getItem(ORDER_KEY))}catch(e){}
+function keepOrder(o){order=o;try{o?localStorage.setItem(ORDER_KEY,JSON.stringify(o)):localStorage.removeItem(ORDER_KEY)}catch(e){}}
+function orderNumber(){const d=new Date(),A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+ return "MM-"+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>A[b%A.length]).join("")}
+const lastLink=()=>order?`<button class="big green" style="margin-top:12px" onclick="go('pay')">Payment details for order ${esc(order.no)}</button>`:"";
+function copyText(what){
+ const t={email:S.payEmail,amount:order.total.toFixed(2),no:order.no}[what];
+ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copied"),()=>toast("Press and hold the text to copy"))}
+function payPage(){
+ const head=`${back}<h2>Payment</h2>`;
+ if(!order)return head+'<div class="empty">No order yet.</div>';
+ if(status!=="ready")return head+waiting();
+ const row=(label,value,what)=>`<div class="line pay"><div><small>${label}</small><b>${esc(value)}</b></div>${what?`<button class="chip" onclick="copyText('${what}')">Copy</button>`:""}</div>`;
+ const amount=order.ask?"We will confirm it":money(order.total), card=order.method==="card";
+ return `${head}<p class="sub">Press send in WhatsApp so we receive your order.</p>
+ <div class="panel">${row("Order number",order.no,"no")}${row(order.ask?"Total":"Total before any delivery charge",amount,order.ask?"":"amount")}
+ ${card?row("Payment","Card (Square)"):S.payEmail?row("Send Interac e-Transfer to",S.payEmail,"email")+(S.payName?row("Account name",S.payName):""):""}
+ <ol class="steps"><li>Wait for us to confirm your order and total on WhatsApp.</li>
+ ${card?`<li>We send you a Square payment link for your total on WhatsApp.</li>
+ <li>Open the link and pay by card. Your order number is <b>${esc(order.no)}</b>.</li>`
+ :`<li>${S.payEmail?"In your banking app, send an Interac e-Transfer to the email above.":"We will send you the e-Transfer details on WhatsApp."}${S.payEmail&&S.payName?" Check that the name matches.":""}</li>
+ <li>Put <b>${esc(order.no)}</b> in the message.</li>`}</ol>
+ <button class="big" onclick="wa(order.text)">Open WhatsApp again</button></div>
+ <div class="reach"><button onclick="editOrder()">Change order</button><button onclick="keepOrder(null);go('home')">Done</button></div>`}
+function editOrder(){cart={...order.cart};keepOrder(null);upd();go("cart")}
 
 const prose=t=>String(t||"").split(/\n\s*\n/).filter(x=>x.trim()).map(x=>{const l=x.trim().split("\n"),h=l.length>1&&l[0].length<40&&!/[.!?]$/.test(l[0]);return `<p>${h?`<b>${esc(l.shift())}</b><br>`:""}${l.map(esc).join("<br>")}</p>`}).join("");
 function textPage(k){return `${back}<h2>${PAGES[k].t}</h2>${status!=="ready"?waiting():`<div class="panel prose">${prose(S[k])||"<p>Coming soon.</p>"}</div>`}`}
@@ -310,8 +343,13 @@ function wa(t){open("https://wa.me/"+String(S.whatsapp||"").replace(/\D/g,"")+"?
 function sendOrder(){
  if(status!=="ready"){toast("Still loading. Try again");return}
  const nm=$("#nm").value.trim();if(!nm){toast("Please enter your name");$("#nm").focus();return}
- let tot=0,ask=false,l=Object.keys(cart).map(i=>{const p=find(i),q=cart[i];if(p.price==null)ask=true;else tot+=p.price*q;return `- ${q} x ${p.name}${p.price==null?" (price?)":" ("+money(p.price*q)+")"}`}).join("\n");
- wa(`New order from ${nm}\n\n${l}\n\nTotal: ${money(tot)}${ask?"+":""}\n${$("#mode").value}${$("#ad").value?": "+$("#ad").value:""}${$("#nt").value?"\nNotes: "+$("#nt").value:""}`)}
+ const ids=Object.keys(cart).filter(find);if(!ids.length){toast("Your order is empty");return}
+ let tot=0,ask=false,l=ids.map(i=>{const p=find(i),q=cart[i];if(p.price==null)ask=true;else tot+=p.price*q;return `- ${q} x ${p.name}${p.price==null?" (price?)":" ("+money(p.price*q)+")"}`}).join("\n");
+ const no=orderNumber();
+ const method=S.cardPay&&$("#paym")&&$("#paym").value==="card"?"card":"etransfer";
+ const text=`New order ${no} from ${nm}\n\n${l}\n\nTotal: ${money(tot)}${ask?"+":""}\nPayment: ${method==="card"?"Card (please send a Square payment link)":"Interac e-Transfer"}\n${$("#mode").value}${$("#ad").value?": "+$("#ad").value:""}${$("#nt").value?"\nNotes: "+$("#nt").value:""}`;
+ keepOrder({no,total:tot,ask,method,text,cart:{...cart}});
+ wa(text);cart={};upd();go("pay")}
 function sendCooked(){
  if(status!=="ready"){toast("Still loading. Try again");return}
  const d=$("#cd").value.trim();if(!d){toast("Tell us the dish");$("#cd").focus();return}
@@ -322,7 +360,7 @@ function fit(){document.documentElement.style.setProperty("--vh",innerHeight+"px
 function render(keep){
  const y=scrollY;
  document.body.classList.toggle("home",page==="home");
- app.innerHTML = page==="home"?home():page==="cart"?cartPage():page==="contact"?contact():page==="reviews"?reviews():FOOT.includes(page)?textPage(page):shop(page);
+ app.innerHTML = page==="home"?home():page==="cart"?cartPage():page==="pay"?payPage():page==="contact"?contact():page==="reviews"?reviews():FOOT.includes(page)?textPage(page):shop(page);
  $("#foot").innerHTML=`<nav class="sf-links" aria-label="Footer">${FOOT.map(k=>`<a href="#${k}" ${k===page?'aria-current="page"':""} onclick="event.preventDefault();go('${k}')">${PAGES[k].t}</a>`).join("")}</nav><div class="sf-copy">&copy; ${new Date().getFullYear()} ${esc(STORE)}</div>`;
  sheet();upd();document.title=(PAGES[page]?PAGES[page].t+" | ":"")+STORE;if(keep)scrollTo(0,y)}
 async function load(){

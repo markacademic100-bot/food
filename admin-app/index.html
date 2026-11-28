@@ -424,6 +424,7 @@ const ICON={
  about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/>',
  terms:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>',
  privacy:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+ pay:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/>',
  login:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/>'};
 const menuCard=(go,icon,name,note,cls="")=>`<button class="card menu ${cls}" data-go="${go}">${svg(ICON[icon])}<strong>${name}</strong><small>${note}</small></button>`;
 const statCard=(label,c)=>{const t=money(c).replace(/\.00$/,"");return `<div class="card stat"><small>${label}</small><b class="${t.length>7?"long":""}">${t}</b></div>`};
@@ -639,6 +640,7 @@ const GROUPS={
  about:["About","About page",[["about","About page","textarea","",9]]],
  terms:["Terms","Terms page",[["terms","Terms page","textarea","Leave an empty line between paragraphs",14]]],
  privacy:["Privacy","Privacy page",[["privacy","Privacy page","textarea","Leave an empty line between paragraphs",12]]],
+ pay:["Payments","e-Transfer, card",[["payEmail","e-Transfer email","input","Shown to customers after they send an order. Turn on Autodeposit for it at your bank."],["payName","Account name customers will see","input"],["cardPay","Offer card payment (Square)","check","Customers can ask for a Square payment link. Create it in Square for the order total and send it on WhatsApp."]]],
  login:["Login","Name, password",[]]};
 function settingsView(){
  if(!edit){
@@ -646,10 +648,10 @@ function settingsView(){
   on("[data-go]","click",el=>openForm({group:el.dataset.go,title:GROUPS[el.dataset.go][0]}));return}
  if(edit.group==="login")return loginForm();
  const S=store.settings, F=GROUPS[edit.group][2];
- app.innerHTML=`<form class="card panel" id="sf">${F.map(([k,l,t,h,n])=>`<label class="field">${l}${t==="input"?`<input id="f_${k}" value="${esc(S[k])}">`:`<textarea id="f_${k}" rows="${n||3}">${esc(S[k])}</textarea>`}${h?`<small>${h}</small>`:""}</label>`).join("")}<button class="btn wide">Save</button></form>`;
+ app.innerHTML=`<form class="card panel" id="sf">${F.map(([k,l,t,h,n])=>t==="check"?`<label class="check"><input type="checkbox" id="f_${k}" ${S[k]?"checked":""}> ${l}</label><p class="muted" style="margin:-6px 0 12px">${h}</p>`:`<label class="field">${l}${t==="input"?`<input id="f_${k}" value="${esc(S[k])}">`:`<textarea id="f_${k}" rows="${n||3}">${esc(S[k])}</textarea>`}${h?`<small>${h}</small>`:""}</label>`).join("")}<button class="btn wide">Save</button></form>`;
  $("#sf").onsubmit=async e=>{
   e.preventDefault();
-  const v={};F.forEach(([k])=>v[k]=$("#f_"+k).value.trim());if("whatsapp" in v)v.whatsapp=v.whatsapp.replace(/\D/g,"");
+  const v={};F.forEach(([k,,t])=>v[k]=t==="check"?$("#f_"+k).checked:$("#f_"+k).value.trim());if("whatsapp" in v)v.whatsapp=v.whatsapp.replace(/\D/g,"");
   if(await busy("Saving…",()=>saveStore("Update store details",s=>{Object.assign(s.settings,v)}))){back();toast(SITE_NOTE)}}}
 function loginForm(){
  app.innerHTML=`<form class="card panel" id="lf"><p class="muted" style="margin-bottom:10px">For signing in to this app on this phone.</p>
