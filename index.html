@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f3d2e">
 <title>MIMI L'Afro Mart – Order African Food</title>
 <style>
@@ -24,15 +24,17 @@ header{position:sticky;top:0;z-index:20;background:var(--green);color:#fff;displ
 .badge:empty,.badge[data-n="0"]{display:none}
 .hr{display:flex;gap:7px;flex:none;margin-left:10px}
 main{max-width:720px;margin:0 auto;padding:16px 14px 90px}
-body.home{position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column}
-body.home main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:10px;padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
+body.home{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+body.home main{flex:1;width:100%;display:flex;flex-direction:column;gap:10px;padding:10px 14px 12px}
 .hero{flex:none;background:var(--green);color:#fff;border-radius:22px;padding:14px;position:relative;overflow:hidden;display:flex;align-items:center;gap:13px;animation:up .5s both}
 .hero>*{position:relative}
 .hero .sun{position:absolute;right:-30px;top:-38px;width:74px;height:74px;border-radius:50%;background:var(--palm)}
 .logo{display:block;width:94px;flex:none;height:auto;border-radius:10px}
 .hero h1{font:800 20px/1.08 var(--d);letter-spacing:-.02em}
 .hero p{margin-top:5px;color:#cfe3d6;font-size:12.5px;line-height:1.3}
-.dash{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:10px}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:10px;grid-auto-rows:clamp(66px,19vw,96px);grid-auto-rows:clamp(66px,calc((100vh - 285px)/3),120px);grid-auto-rows:clamp(66px,calc((100svh - 285px)/3),120px)}
+.hfoot{margin-top:auto;text-align:center;color:var(--mute);font-size:12px;line-height:1.3;padding-top:2px}
+.hfoot b{color:var(--green)}
 .mini{position:relative;border:0;padding:0;border-radius:18px;overflow:hidden;background:var(--green2);color:#fff;text-align:left;cursor:pointer;animation:up .5s both;animation-delay:calc(.12s + var(--i)*.06s);transition:transform .15s}
 .mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mini::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(10,30,22,.92) 6%,rgba(10,30,22,.08) 78%)}
@@ -85,16 +87,15 @@ h2{font:800 26px/1.1 var(--d);letter-spacing:-.01em;margin:6px 0 4px}
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .open .scrim{opacity:1;pointer-events:auto}
 .open .pop{transform:none;opacity:1;pointer-events:auto;transition:transform .45s cubic-bezier(.2,1.25,.3,1),opacity .2s}
-.pop a,.pop .help{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:54px;padding:8px 11px;border-radius:14px;border:0;background:var(--leaf);color:var(--ink);text-decoration:none;text-align:left;cursor:pointer;opacity:0;transform:translateY(12px) scale(.94);transition:opacity .12s,transform .12s,background .2s}
+.pop a{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:54px;padding:8px 11px;border-radius:14px;border:0;background:var(--leaf);color:var(--ink);text-decoration:none;text-align:left;cursor:pointer;opacity:0;transform:translateY(12px) scale(.94);transition:opacity .12s,transform .12s,background .2s}
 .pop a.full{grid-column:span 2;flex-direction:row;align-items:center;min-height:50px}
 .pop a.on{background:var(--palm)}
-.pop .help{flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;width:100%;margin-top:8px;min-height:54px;border-radius:999px;padding:8px 18px;background:#25a244;color:#fff}.pop .help svg{width:24px;height:24px;flex:none}
 .pop .tx{display:block;font:700 14.5px/1.15 var(--d);opacity:0;transform:translateY(8px);transition:opacity .12s,transform .12s}
 .pop .tx small{display:block;font:400 11.5px/1.2 var(--b);color:var(--mute);margin-top:2px}
-.pop a.on .tx small{color:#4a3a05}.pop .help .tx small{color:#d6f2dd}
+.pop a.on .tx small{color:#4a3a05}
 .pop em{position:absolute;top:7px;right:8px;font:700 10.5px var(--b);font-style:normal;background:var(--green);color:#fff;border-radius:99px;padding:1px 8px}
 .pop .ar{margin-left:auto;color:#4a3a05;font-size:22px;line-height:1}
-.open .pop a,.open .pop .help{opacity:1;transform:none;transition:opacity .3s calc(.1s + var(--i)*.045s),transform .45s cubic-bezier(.2,.9,.3,1) calc(.1s + var(--i)*.045s),background .2s}
+.open .pop a{opacity:1;transform:none;transition:opacity .3s calc(.1s + var(--i)*.045s),transform .45s cubic-bezier(.2,.9,.3,1) calc(.1s + var(--i)*.045s),background .2s}
 .open .pop .tx{opacity:1;transform:none;transition:opacity .35s calc(.2s + var(--i)*.045s),transform .5s cubic-bezier(.2,.9,.3,1) calc(.2s + var(--i)*.045s)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;opacity:0;transition:.25s;z-index:40;font-weight:700}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -188,7 +189,7 @@ function sheet(){
  const n=count();
  const end=k=>k==="home"||k==="about"?'<span class="ar">&#8250;</span>':k==="cart"&&n?`<em>${n}</em>`:k==="drinks"?"<em>Soon</em>":"";
  const tile=(k,i)=>`<a href="#${k}" style="--i:${i}" class="${k==="home"||k==="about"?"full ":""}${k===page?"on":""}" onclick="event.preventDefault();go('${k}')"><span class="tx">${PAGES[k].t}<small>${PAGES[k].d}</small></span>${end(k)}</a>`;
- $("#sheet").innerHTML=`<div class="pgrid">${MENU.map(tile).join("")}</div><button class="help" style="--i:${MENU.length}" onclick="wa('Hello! I need help with an order.')">${WAI}<span class="tx">Get help on WhatsApp<small>Order or ask us anything</small></span></button>`}
+ $("#sheet").innerHTML=`<div class="pgrid">${MENU.map(tile).join("")}</div>`}
 function upd(){const n=count();const b=$("#badge");b.textContent=n||"";b.dataset.n=n}
 
 function home(){
@@ -196,7 +197,7 @@ function home(){
  const c=(k,x="")=>`<button class="mini ${x}" style="--i:${i++}" onclick="go('${k}')"><img src="images/${PAGES[k].img}.jpg" alt="">${x==="soon"?'<span class="tag">Soon</span>':""}<span class="t"><b>${PAGES[k].t}</b><small>${PAGES[k].d}</small></span></button>`;
  const n=count();
  return `<section class="hero"><div class="sun"></div><img class="logo" src="images/logo.jpg" alt="${esc(STORE)}"><div class="cap"><h1>Taste of home,<br>one tap away.</h1><p>Fresh, dried &amp; cooked-to-order African foods.</p></div></section>
- <div class="dash">${["meat","leaf","pantry","cooked"].map(k=>c(k)).join("")}${c("drinks","soon")}<button class="mini cartc" style="--i:${i}" onclick="go('cart')"><span class="t"><b>My Order</b><small>${n?n+" item"+(n>1?"s":""):"Nothing yet"}</small></span></button></div>`}
+ <div class="dash">${["meat","leaf","pantry","cooked"].map(k=>c(k)).join("")}${c("drinks","soon")}<button class="mini cartc" style="--i:${i}" onclick="go('cart')"><span class="t"><b>My Order</b><small>${n?n+" item"+(n>1?"s":""):"Nothing yet"}</small></span></button></div><footer class="hfoot"><b>MIMI L'Afro Mart Inc</b><br>African foods &middot; Pickup &amp; delivery</footer>`}
 
 function item(p){const q=cart[p.id]||0;
  return `<article class="card"><img src="${p.img}" alt="${esc(p.name)}" loading="lazy"><div><h3>${esc(p.name)}</h3>${p.note?`<div class="note">${esc(p.note)}</div>`:""}
