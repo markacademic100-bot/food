@@ -23,23 +23,23 @@ header{position:sticky;top:0;z-index:20;background:var(--green);color:#fff;displ
 .badge:empty,.badge[data-n="0"]{display:none}
 .hr{display:flex;gap:8px}
 main{max-width:720px;margin:0 auto;padding:16px 14px 90px}
-body.home{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body.home{height:var(--h,100vh);overflow:hidden;display:flex;flex-direction:column}
 body.home main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:10px;padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
-.hero{flex:1;min-height:0;background:var(--green);color:#fff;border-radius:26px;padding:16px 18px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;animation:up .5s both}
+.hero{flex:none;background:var(--green);color:#fff;border-radius:22px;padding:14px;position:relative;overflow:hidden;display:flex;align-items:center;gap:13px;animation:up .5s both}
 .hero>*{position:relative}
-.hero .sun{position:absolute;right:-54px;top:-54px;width:180px;height:180px;border-radius:50%;background:var(--palm)}
-.hero .sun2{position:absolute;left:-46px;bottom:-66px;width:150px;height:150px;border-radius:50%;background:var(--green2)}
-.logo{display:block;width:min(190px,52%);height:auto;border-radius:14px;margin-bottom:14px}
-.hero h1{font:800 clamp(27px,8.4vw,38px)/1.04 var(--d);letter-spacing:-.02em}
-.hero p{margin-top:8px;color:#cfe3d6;font-size:15px;max-width:22em}
-.dash{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:clamp(64px,11dvh,96px);gap:10px}
+.hero .sun{position:absolute;right:-30px;top:-38px;width:74px;height:74px;border-radius:50%;background:var(--palm)}
+.logo{display:block;width:112px;flex:none;height:auto;border-radius:10px}
+.hero h1{font:800 22px/1.08 var(--d);letter-spacing:-.02em}
+.hero p{margin-top:5px;color:#cfe3d6;font-size:12.5px;line-height:1.3}
+.dash{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:10px}
 .mini{position:relative;border:0;padding:0;border-radius:18px;overflow:hidden;background:var(--green2);color:#fff;text-align:left;cursor:pointer;animation:up .5s both;animation-delay:calc(.12s + var(--i)*.06s);transition:transform .15s}
 .mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.mini::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(10,30,22,.86) 5%,rgba(10,30,22,.05) 75%)}
+.mini::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(10,30,22,.92) 6%,rgba(10,30,22,.08) 78%)}
 .mini .t{position:absolute;left:10px;right:8px;bottom:8px;z-index:1}
-.mini b{display:block;font:800 15px/1.1 var(--d)}.mini small{font-size:11.5px;color:#dbe9df}
+.mini b{display:block;font:800 clamp(14px,4vw,17px)/1.1 var(--d);text-shadow:0 1px 6px rgba(0,0,0,.45)}.mini small{font-size:12px;color:#e3efe7;text-shadow:0 1px 5px rgba(0,0,0,.5)}
 .mini:active{transform:scale(.97)}
 .mini.soon::after{background:rgba(10,30,22,.62)}
+.mini.cartc b,.mini.cartc small{text-shadow:none}
 .mini.cartc{background:var(--palm);color:var(--ink)}.mini.cartc::after{display:none}.mini.cartc small{color:#4a3a05}
 .tag{position:absolute;top:7px;right:7px;z-index:1;background:var(--palm);color:var(--ink);font:700 11px var(--b);padding:2px 9px;border-radius:99px}
 @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -197,7 +197,7 @@ function home(){
  let i=0;
  const c=(k,x="")=>`<button class="mini ${x}" style="--i:${i++}" onclick="go('${k}')"><img src="images/${PAGES[k].img}.jpg" alt="">${x==="soon"?'<span class="tag">Soon</span>':""}<span class="t"><b>${PAGES[k].t}</b><small>${PAGES[k].d}</small></span></button>`;
  const n=count();
- return `<section class="hero"><div class="sun"></div><div class="sun2"></div><img class="logo" src="images/logo.jpg" alt="${esc(STORE)}"><h1>Taste of home,<br>one tap away.</h1><p>Fresh, dried and cooked-to-order African foods.</p></section>
+ return `<section class="hero"><div class="sun"></div><img class="logo" src="images/logo.jpg" alt="${esc(STORE)}"><div class="cap"><h1>Taste of home,<br>one tap away.</h1><p>Fresh, dried &amp; cooked-to-order African foods.</p></div></section>
  <div class="dash">${["meat","leaf","pantry","cooked"].map(k=>c(k)).join("")}${c("drinks","soon")}<button class="mini cartc" style="--i:${i}" onclick="go('cart')"><span class="t"><b>My Order</b><small>${n?n+" item"+(n>1?"s":""):"Nothing yet"}</small></span></button></div>`}
 
 function item(p){const q=cart[p.id]||0;
@@ -254,6 +254,7 @@ function render(keep){
  sheet();upd();document.title=(PAGES[page]?PAGES[page].t+" | ":"")+STORE;if(keep)scrollTo(0,y)}
 addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(PAGES[h]&&h!==page){page=h;render();scrollTo(0,0)}});
 addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
+const setH=()=>document.documentElement.style.setProperty("--h",innerHeight+"px");setH();addEventListener("resize",setH);
 $("#brand").textContent=STORE;
 if(PAGES[location.hash.slice(1)])page=location.hash.slice(1);
 render();
