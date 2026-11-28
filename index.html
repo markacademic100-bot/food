@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f3d2e">
-<title>MIMI L'Afro Mart – Order African Food</title>
+<title>MIMI L'Afro Mart – Order Food Online</title>
 <style>
 @font-face{font-family:"Bricolage Grotesque";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/bricolage-grotesque-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Bricolage Grotesque";font-weight:800;font-style:normal;font-display:swap;src:url(fonts/bricolage-grotesque-latin-800-normal.woff2) format("woff2")}
@@ -200,7 +200,7 @@ function home(){
  let i=0;
  const c=(k,x="")=>`<button class="mini ${x}" style="--i:${i++}" onclick="go('${k}')"><img src="images/${PAGES[k].img}.jpg" alt="">${x==="soon"?'<span class="tag">Soon</span>':""}<span class="t"><b>${PAGES[k].t}</b><small>${PAGES[k].d}</small></span></button>`;
  const n=count();
- return `<section class="hero"><div class="sun"></div><img class="logo" src="images/logo.jpg" alt="${esc(STORE)}"><div class="cap"><h1>Taste of home,<br>one tap away.</h1><p>Fresh, dried &amp; cooked-to-order African foods.</p></div></section>
+ return `<section class="hero"><div class="sun"></div><img class="logo" src="images/logo.jpg" alt="${esc(STORE)}"><div class="cap"><h1>Taste of home,<br>one tap away.</h1><p>Fresh, dried &amp; cooked-to-order foods.</p></div></section>
  <div class="dash">${["meat","leaf","pantry","cooked"].map(k=>c(k)).join("")}${c("drinks","soon")}<button class="mini cartc" style="--i:${i}" onclick="go('cart')"><span class="t"><b>My Order</b><small>${n?n+" item"+(n>1?"s":""):"Nothing yet"}</small></span></button></div>`}
 
 function item(p){const q=cart[p.id]||0;
@@ -267,7 +267,7 @@ addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(PAGES[h]&&h
 addEventListener("resize",fit);addEventListener("orientationchange",()=>setTimeout(fit,200));if(window.visualViewport)visualViewport.addEventListener("resize",fit);if(document.fonts)document.fonts.ready.then(fit);
 addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
 $("#brand").textContent=STORE;
-$("#foot").innerHTML=`<i></i><b>${esc(STORE)}</b><span>African foods &middot; Pickup &amp; delivery</span>`;
+$("#foot").innerHTML=`<i></i><b>${esc(STORE)}</b><span>Pickup &amp; delivery</span>`;
 if(PAGES[location.hash.slice(1)])page=location.hash.slice(1);
 render();
 </script>
