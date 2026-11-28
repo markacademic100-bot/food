@@ -60,17 +60,22 @@ h2{font:800 26px/1.1 var(--d);letter-spacing:-.01em;margin:6px 0 4px}
 .chip{flex:none;border:1.5px solid var(--green2);background:#fff;color:var(--green);padding:7px 14px;border-radius:99px;font-weight:700;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--green);color:#fff}
 .list{display:grid;gap:12px}
-.card{display:grid;grid-template-columns:104px 1fr;gap:12px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:10px;align-items:center}
-.card img{width:104px;height:104px;aspect-ratio:1/1;object-fit:cover;border-radius:14px;background:var(--line)}
-.card h3{font:700 17px/1.15 var(--d)}
-.card .note{font-size:13px;color:var(--mute)}
-.price{font:800 19px var(--d);color:var(--green)}
-.price.ask{font-size:14px;color:var(--chili)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
-.add{border:0;background:var(--palm);color:var(--ink);font-weight:700;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;padding:7px;min-width:0}
+.pic{position:relative;display:block;width:100%;aspect-ratio:1/1;border:0;padding:0;border-radius:13px;overflow:hidden;background:var(--line);cursor:pointer}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.pic:active img{transform:scale(1.05)}
+.pic em{position:absolute;right:6px;bottom:6px;font:700 11px var(--b);font-style:normal;background:rgba(10,30,22,.78);color:#fff;border-radius:99px;padding:1px 8px}
+.card h3{font:700 15px/1.15 var(--d);margin:8px 2px 0;overflow-wrap:anywhere}
+.card .note{font-size:12px;line-height:1.3;color:var(--mute);margin:2px 2px 0}
+.buy{margin-top:auto;padding-top:6px;display:grid;gap:5px}
+.price{font:800 18px var(--d);color:var(--green);margin:0 2px}
+.price.ask{font-size:14px;color:var(--chili);line-height:27px}
+.add{border:0;background:var(--palm);color:var(--ink);font:700 14px var(--b);border-radius:12px;padding:8px 10px;min-height:42px;cursor:pointer}
+.buy .add{width:100%}
 .add:active{transform:scale(.96)}
-.qty{display:flex;align-items:center;gap:4px}
-.qty button{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--green2);background:#fff;font:700 20px var(--b);cursor:pointer}
+.qty{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.qty button{width:42px;height:42px;flex:none;border-radius:12px;border:1.5px solid var(--green2);background:#fff;font:700 20px var(--b);cursor:pointer}
 .qty span{min-width:26px;text-align:center;font-weight:700}
 .panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px}
 .field{display:grid;gap:5px;margin-bottom:12px;font-weight:700;font-size:14px}
@@ -104,7 +109,7 @@ h2{font:800 26px/1.1 var(--d);letter-spacing:-.01em;margin:6px 0 4px}
 .pop .ar{margin-left:auto;color:#4a3a05;font-size:22px;line-height:1}
 .open .pop a{opacity:1;transform:none;transition:opacity .3s calc(.1s + var(--i)*.045s),transform .45s cubic-bezier(.2,.9,.3,1) calc(.1s + var(--i)*.045s),background .2s}
 .open .pop .tx{opacity:1;transform:none;transition:opacity .35s calc(.2s + var(--i)*.045s),transform .5s cubic-bezier(.2,.9,.3,1) calc(.2s + var(--i)*.045s)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;opacity:0;transition:.25s;z-index:40;font-weight:700}
+.toast{position:fixed;left:50%;bottom:24px;width:max-content;max-width:92vw;transform:translate(-50%,40px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:60;font-weight:700}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .reach{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .reach a{display:grid;place-items:center;min-height:52px;border-radius:16px;background:var(--green);color:#fff;font:800 16px var(--d);text-decoration:none;text-align:center}
@@ -118,7 +123,24 @@ h2{font:800 26px/1.1 var(--d);letter-spacing:-.01em;margin:6px 0 4px}
 .rev video{width:100%;max-height:70vh;border-radius:12px;background:#000;margin-top:10px;display:block}
 .view{position:fixed;inset:0;z-index:50;background:rgba(5,15,11,.94);display:none;place-items:center;padding:14px;cursor:zoom-out}
 .view.show{display:grid}.view img{max-width:100%;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px)}
-@media(min-width:700px){.card{grid-template-columns:130px 1fr}.card img{width:130px;height:130px}}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* photo pop-up */
+.pm{position:fixed;inset:0;z-index:45;display:grid;place-items:center;padding:20px;background:rgba(8,28,20,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+.pm.show{opacity:1;visibility:visible;transition:opacity .25s}
+.pm-box{position:relative;width:min(330px,100%);max-height:100%;overflow-y:auto;background:#fff;border-radius:24px;padding:9px;box-shadow:0 24px 60px rgba(3,18,12,.45);transform:translate(var(--dx,0),var(--dy,30px)) scale(.4);opacity:0;transition:transform .25s ease,opacity .2s}
+.pm.show .pm-box{transform:none;opacity:1;transition:transform .45s cubic-bezier(.2,1.2,.3,1),opacity .25s}
+.slides{position:relative;height:min(312px,48vh);height:min(312px,48dvh);border-radius:17px;overflow:hidden;background:#0b1f17;touch-action:pan-y}
+.slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:scale(1.07);transition:opacity .7s,transform .9s ease}
+.slides img.on{opacity:1;transform:none}
+.pm-x{position:absolute;top:15px;right:15px;z-index:1;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--ink);font:700 22px/1 var(--b);cursor:pointer}
+.dots{display:flex;justify-content:center;flex-wrap:wrap}
+.dots button{border:0;background:none;padding:9px 4px 3px;cursor:pointer}
+.dots i{display:block;width:8px;height:8px;border-radius:99px;background:var(--line);transition:width .3s,background .3s}
+.dots .on i{width:22px;background:var(--green2)}
+.pm-info{padding:8px 5px 3px}
+.pm-info h3{font:800 19px/1.15 var(--d)}
+.pm-info .note{font-size:13px;color:var(--mute)}
+.pm-info .buy{padding-top:8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -135,6 +157,14 @@ h2{font:800 26px/1.1 var(--d);letter-spacing:-.01em;margin:6px 0 4px}
 <div class="scrim" onclick="menu(false)"></div>
 <nav class="pop" id="sheet" aria-label="Pages"></nav>
 <div class="toast" id="toast" role="status"></div>
+<div class="pm" id="pm" role="dialog" aria-modal="true" aria-labelledby="pm-name">
+ <div class="pm-box" id="pmbox">
+  <button class="pm-x" onclick="closePop()" aria-label="Close">&times;</button>
+  <div class="slides" id="slides"></div>
+  <div class="dots" id="dots"></div>
+  <div class="pm-info" id="pminfo"></div>
+ </div>
+</div>
 <div class="view" id="view" onclick="this.classList.remove('show')"><img alt="Customer screenshot"></div>
 
 <script>
@@ -184,11 +214,45 @@ function home(){
  return `<section class="hero"><div class="sun"></div><img class="logo" src="images/logo.jpg" alt="${esc(STORE)}"><div class="cap"><h1>Taste of home,<br>one tap away.</h1><p>Fresh, dried &amp; cooked-to-order foods.</p></div></section>
  <div class="dash">${["meat","leaf","pantry","cooked"].map(k=>c(k)).join("")}${c("drinks",hasDrinks()?"":"soon")}<button class="mini cartc" style="--i:${i}" onclick="go('cart')"><span class="t"><b>My Order</b><small>${n?n+" item"+(n>1?"s":""):"Nothing yet"}</small></span></button></div>`}
 
-function item(p){const q=cart[p.id]||0,id=esc(p.id);
- return `<article class="card"><img src="${esc(p.img||"images/logo.jpg")}" alt="${esc(p.name)}" loading="lazy"><div><h3>${esc(p.name)}</h3>${p.note?`<div class="note">${esc(p.note)}</div>`:""}
- <div class="row"><span class="price ${p.price==null?"ask":""}">${p.price==null?"Ask price":money(p.price)}</span>
- ${q?`<div class="qty"><button onclick="chg('${id}',-1)" aria-label="Remove one">&minus;</button><span>${q}</span><button onclick="chg('${id}',1)" aria-label="Add one">+</button></div>`:`<button class="add" onclick="chg('${id}',1)">Add</button>`}</div></div></article>`}
-function chg(id,d){cart[id]=Math.max(0,(cart[id]||0)+d);if(!cart[id])delete cart[id];if(d>0)toast("Added to your order");upd();render(true)}
+const photos=p=>{const l=[...new Set([p.img,...(p.imgs||[])].filter(Boolean))];return l.length?l:["images/logo.jpg"]};
+function buy(p){const q=cart[p.id]||0,id=esc(p.id);
+ return `<div class="buy"><span class="price ${p.price==null?"ask":""}">${p.price==null?"Ask price":money(p.price)}</span>
+ ${q?`<div class="qty"><button onclick="chg('${id}',-1)" aria-label="Remove one">&minus;</button><span>${q}</span><button onclick="chg('${id}',1)" aria-label="Add one">+</button></div>`:`<button class="add" onclick="chg('${id}',1)">Add to Cart</button>`}</div>`}
+function item(p){const l=photos(p);
+ return `<article class="card"><button class="pic" onclick="openPop('${esc(p.id)}',this)" aria-label="View photos of ${esc(p.name)}"><img src="${esc(l[0])}" alt="${esc(p.name)}" loading="lazy">${l.length>1?`<em>${l.length} photos</em>`:""}</button><h3>${esc(p.name)}</h3>${p.note?`<div class="note">${esc(p.note)}</div>`:""}${buy(p)}</article>`}
+function chg(id,d){cart[id]=Math.max(0,(cart[id]||0)+d);if(!cart[id])delete cart[id];if(d>0)toast("Added to cart");upd();render(true);popInfo()}
+
+/* photo pop-up: small card, photos change every 2.5 seconds */
+const SLIDE_MS=2500;
+let pop=null; // {id, at, count, timer, from}
+function popInfo(){if(!pop)return;const p=find(pop.id);if(!p)return;
+ $("#pminfo").innerHTML=`<h3 id="pm-name">${esc(p.name)}</h3>${p.note?`<div class="note">${esc(p.note)}</div>`:""}${buy(p)}`}
+function slide(n){if(!pop)return;pop.at=(n+pop.count)%pop.count;
+ [...$("#slides").children].forEach((e,i)=>e.classList.toggle("on",i===pop.at));
+ [...$("#dots").children].forEach((e,i)=>e.classList.toggle("on",i===pop.at));
+ clearTimeout(pop.timer);if(pop.count>1)pop.timer=setTimeout(()=>slide(pop.at+1),SLIDE_MS)}
+function openPop(id,from){
+ const p=find(id);if(!p)return;const l=photos(p);
+ if(pop)clearTimeout(pop.timer);
+ pop={id,at:0,count:l.length,from};
+ $("#slides").innerHTML=l.map((src,i)=>`<img src="${esc(src)}" alt="${esc(p.name)}, photo ${i+1}" class="${i?"":"on"}">`).join("");
+ $("#dots").innerHTML=l.length>1?l.map((_,i)=>`<button onclick="slide(${i})" aria-label="Photo ${i+1}"><i></i></button>`).join(""):"";
+ popInfo();slide(0);
+ // grow out of the tapped photo
+ const r=from.getBoundingClientRect(),b=$("#pmbox").style;
+ b.setProperty("--dx",(r.left+r.width/2-innerWidth/2)+"px");b.setProperty("--dy",(r.top+r.height/2-innerHeight/2)+"px");
+ $("#pm").offsetWidth;$("#pm").classList.add("show");document.body.style.overflow="hidden";
+ history.pushState({pop:1},"");
+ $(".pm-x").focus({preventScroll:true})}
+function hidePop(){if(!pop)return;clearTimeout(pop.timer);pop=null;$("#pm").classList.remove("show");document.body.style.overflow=""}
+// closing goes through history so the phone's Back button also closes the pop-up
+function closePop(){if(history.state&&history.state.pop)history.back();else hidePop()}
+addEventListener("popstate",hidePop);
+$("#pm").addEventListener("click",e=>{if(e.target.id==="pm")closePop()});
+let swipeX=null;
+$("#slides").addEventListener("pointerdown",e=>swipeX=e.clientX);
+$("#slides").addEventListener("pointerup",e=>{if(swipeX!==null&&Math.abs(e.clientX-swipeX)>40)slide(pop.at+(e.clientX<swipeX?1:-1));swipeX=null});
+
 const back='<button class="back" onclick="go(\'home\')">&#8249; Back to dashboard</button>';
 const waiting=()=>`<div class="empty">${status==="loading"?"Loading&hellip;":'Could not load. Check your connection.<br><br><button class="add" onclick="load()">Try again</button>'}</div>`;
 
@@ -205,11 +269,11 @@ function shop(cat){
  <label class="field">Special requests<textarea id="cn" rows="2" placeholder="Spice level, allergies, delivery..."></textarea></label>
  <button class="big green" onclick="sendCooked()">Send cooked meal request</button></div>`;
  return `${head}<p class="sub">${cat==="drinks"?"":PAGES[cat].d+". "}Prices are per pack unless noted.</p>
- <div class="list">${l.map(item).join("")||'<div class="empty">Nothing here yet.</div>'}</div>${extra}`}
+ ${l.length?`<div class="grid">${l.map(item).join("")}</div>`:'<div class="empty">Nothing here yet.</div>'}${extra}`}
 
 function cartPage(){
  const ids=Object.keys(cart);
- if(!ids.length)return `<button class="back" onclick="go('home')">&#8249; Back to dashboard</button><h2>My Order</h2><div class="empty">Your order is empty.<br>Browse the sections and tap Add.</div><button class="big green" onclick="go('meat')">Start with Meat &amp; Fish</button>`;
+ if(!ids.length)return `<button class="back" onclick="go('home')">&#8249; Back to dashboard</button><h2>My Order</h2><div class="empty">Your order is empty.<br>Browse the sections and tap Add to Cart.</div><button class="big green" onclick="go('meat')">Start with Meat &amp; Fish</button>`;
  let tot=0,ask=false;
  const rows=ids.map(i=>{const p=find(i),q=cart[i];if(p.price==null)ask=true;else tot+=p.price*q;
   return `<div class="line"><div><b>${esc(p.name)}</b><div class="note" style="font-size:13px;color:var(--mute)">${p.price==null?"Price to confirm":money(p.price)+" each"}</div></div>
@@ -274,7 +338,7 @@ async function load(){
  render(true)}
 addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(PAGES[h]&&h!==page){page=h;render();scrollTo(0,0)}});
 addEventListener("resize",fit);addEventListener("orientationchange",()=>setTimeout(fit,200));
-addEventListener("keydown",e=>{if(e.key==="Escape"){menu(false);$("#view").classList.remove("show")}});
+addEventListener("keydown",e=>{if(e.key==="Escape"){menu(false);closePop();$("#view").classList.remove("show")}});
 $("#brand").textContent=STORE;
 if(PAGES[location.hash.slice(1)])page=location.hash.slice(1);
 fit();render();load();

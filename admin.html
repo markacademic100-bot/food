@@ -65,6 +65,7 @@ h3{font:800 17px var(--d);margin:18px 0 8px}
 .previews figure{position:relative;width:90px}
 .previews img,.previews video{width:90px;height:90px;object-fit:cover;border-radius:10px;display:block;background:#000}
 .previews button{width:100%;margin-top:4px}
+.previews figcaption{display:grid;place-items:center;min-height:36px;margin-top:4px;font:700 12px var(--b);color:var(--green2)}
 .check{display:flex;gap:9px;align-items:center;font-weight:700;margin-bottom:12px}
 .check input{width:20px;height:20px}
 .err{color:var(--chili);font-weight:700;margin-bottom:10px}
@@ -90,7 +91,7 @@ const OWNER="markacademic100-bot", REPO="food", MAIN="main";
 const SALES_BRANCH="admin-data", SALES_FILE="private/sales.enc.json"; // separate branch: saving a sale does not rebuild the site
 const STORE_FILE="data/store.json", KEY="mimi_admin", SESSION="mimi_session";
 const CATS={meat:"Meat & Fish",leaf:"Leaves & Veg",pantry:"Staples & Spices",cooked:"Cooked Meals",drinks:"Drinks"};
-const MAX_VIDEO=25*1024*1024;
+const MAX_VIDEO=25*1024*1024, MAX_PHOTOS=8;
 
 let token="", password="", store=null, sales=[], tab="sales", edit=null, weekStart=null, search="", catFilter="";
 const $=s=>document.querySelector(s), app=$("#app");
@@ -136,6 +137,7 @@ async function commit(branch,message,build){
   try{await api(`/git/refs/heads/${branch}`,{method:"PATCH",body:{sha:c.sha,force:false}});return result}
   catch(e){if(e.status!==422||n>=3)throw e}
  }}
+const photosOf=p=>[p.img,...(p.imgs||[])].filter(Boolean);
 const parseStore=t=>{if(t==null)throw new Error("Store data file is missing.");const s=JSON.parse(t);s.settings=s.settings||{};s.products=s.products||[];s.reviews=s.reviews||[];return s};
 async function saveStore(message,change,uploads=[]){
  const blobs=[];
@@ -145,7 +147,7 @@ async function saveStore(message,change,uploads=[]){
   const removed=change(s)||[];
   const tree=[...blobs,{path:STORE_FILE,content:JSON.stringify(s,null,1)+"\n"}];
   // delete uploaded files that are no longer used (original product photos are kept)
-  const used=new Set([...s.products.map(p=>p.img),...s.reviews.flatMap(r=>(r.media||[]).map(m=>m.src))]);
+  const used=new Set([...s.products.flatMap(photosOf),...s.reviews.flatMap(r=>(r.media||[]).map(m=>m.src))]);
   const unused=[...new Set(removed)].filter(p=>p&&p.startsWith("media/")&&!used.has(p));
   if(unused.length){
    const have=new Set((await api(`/git/trees/${ref}?recursive=1`)).tree.map(f=>f.path));
@@ -325,9 +327,10 @@ function productsView(){
  $("#new").onclick=()=>{edit={isNew:true,name:"",price:null,note:"",cat:catFilter||"meat",img:""};render();scrollTo(0,0)}}
 function productForm(){
  const p=edit;
+ let kept=[...new Set([p.img,...(p.imgs||[])].filter(Boolean))]; // saved photos, first one is the main photo
  app.innerHTML=`<form class="panel" id="pf"><h2>${p.isNew?"Add product":"Edit product"}</h2>
- <div class="previews">${p.img?`<figure><img id="pv" src="${esc(mediaUrl(p.img))}" alt=""></figure>`:`<figure><img id="pv" src="images/logo.jpg" alt=""></figure>`}</div>
- <label class="field">Photo<input id="pi" type="file" accept="image/*"></label>
+ <label class="field">Photos<input id="pi" type="file" accept="image/*" multiple><small>Choose one or many, up to ${MAX_PHOTOS}. With two or more, they slide automatically when a customer taps the product.</small></label>
+ <div class="previews" id="pr"></div>
  <label class="field">Name<input id="pn" value="${esc(p.name)}" maxlength="80" required></label>
  <div class="two"><label class="field">Price ($)<input id="pp" type="number" min="0" step="0.01" inputmode="decimal" value="${p.price==null?"":esc(p.price)}"><small>Leave empty for "Ask price"</small></label>
  <label class="field">Section<select id="pc">${Object.entries(CATS).map(([k,t])=>`<option value="${k}" ${k===p.cat?"selected":""}>${esc(t)}</option>`).join("")}</select></label></div>
@@ -335,23 +338,36 @@ function productForm(){
  <label class="check"><input type="checkbox" id="ph" ${p.hidden?"checked":""}> Hide from the website (sold out)</label>
  <button class="btn wide">Save product</button>
  <div class="two" style="margin-top:10px"><button type="button" class="btn ghost" id="cancel">Cancel</button>${p.isNew?"":'<button type="button" class="btn red" id="del">Delete</button>'}</div></form>`;
- $("#pi").onchange=async()=>{const f=$("#pi").files[0];if(!f)return;
-  await busy("Preparing photo…",async()=>{
-   if(!f.type.startsWith("image/"))throw new Error("Choose a picture.");
-   const m=await prepare(f,900);dropPending();pending=[m];$("#pv").src=m.url})};
+ let main=null; // chosen main photo (path)
+ const all=()=>{const l=[...kept,...pending.map(m=>m.path)];return l.includes(main)?[main,...l.filter(x=>x!==main)]:l};
+ const show=()=>{
+  $("#pr").innerHTML=all().map((path,i)=>{const m=pending.find(x=>x.path===path);
+   return `<figure><img src="${esc(m?m.url:mediaUrl(path))}" alt="Photo ${i+1}">${i?`<button type="button" class="btn ghost sm" data-main="${esc(path)}">Make main</button>`:'<figcaption>Main photo</figcaption>'}<button type="button" class="btn red sm" data-rm="${esc(path)}">Remove</button></figure>`}).join("")||'<p class="muted">No photo yet.</p>';
+  on("[data-main]","click",el=>{main=el.dataset.main;show()});
+  on("[data-rm]","click",el=>{const path=el.dataset.rm;kept=kept.filter(x=>x!==path);
+   const i=pending.findIndex(m=>m.path===path);if(i>=0)URL.revokeObjectURL(pending.splice(i,1)[0].url);
+   if(main===path)main=null;show()})};
+ show();
+ $("#pi").onchange=async()=>{const files=[...$("#pi").files];$("#pi").value="";
+  await busy("Preparing photos…",async()=>{
+   for(const f of files){
+    if(all().length>=MAX_PHOTOS)throw new Error(`A product can have up to ${MAX_PHOTOS} photos.`);
+    if(!f.type.startsWith("image/"))throw new Error("Choose pictures only.");
+    pending.push(await prepare(f,900))}});show()};
  const done=()=>{edit=null;dropPending();render();scrollTo(0,0)};
  $("#cancel").onclick=done;
  $("#pf").onsubmit=async e=>{
   e.preventDefault();
   const raw=$("#pp").value, name=$("#pn").value.trim();
   if(!name)return toast("Enter the product name");
-  const item={id:p.isNew?uid("p"):p.id,name,price:raw===""?null:cents(raw)/100,note:$("#po").value.trim(),cat:$("#pc").value,img:pending[0]?pending[0].path:p.img,hidden:$("#ph").checked};
+  const list=all();
+  const item={id:p.isNew?uid("p"):p.id,name,price:raw===""?null:cents(raw)/100,note:$("#po").value.trim(),cat:$("#pc").value,img:list[0]||"",imgs:list,hidden:$("#ph").checked};
   if(await busy("Saving product…",async()=>saveStore((p.isNew?"Add product: ":"Update product: ")+name,s=>{
    const i=s.products.findIndex(x=>x.id===item.id);
    if(i<0){if(!p.isNew)throw new Error("This product was deleted on another device.");s.products.push(item);return}
-   const old=s.products[i].img;s.products[i]=item;return [old]},await uploadsOf(pending)))){done();toast(SITE_NOTE)}};
+   const old=photosOf(s.products[i]);s.products[i]=item;return old},await uploadsOf(pending)))){done();toast(SITE_NOTE)}};
  if($("#del"))$("#del").onclick=async()=>{if(!confirm(`Delete ${p.name}? Past sales stay in your records.`))return;
-  if(await busy("Deleting…",()=>saveStore("Delete product: "+p.name,s=>{const old=s.products.find(x=>x.id===p.id);s.products=s.products.filter(x=>x.id!==p.id);return old?[old.img]:[]}))){done();toast(SITE_NOTE)}}}
+  if(await busy("Deleting…",()=>saveStore("Delete product: "+p.name,s=>{const old=s.products.find(x=>x.id===p.id);s.products=s.products.filter(x=>x.id!==p.id);return old?photosOf(old):[]}))){done();toast(SITE_NOTE)}}}
 
 /* Reviews */
 function reviewsView(){

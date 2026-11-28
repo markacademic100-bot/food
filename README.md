@@ -13,6 +13,8 @@ Test locally with a web server (`python3 -m http.server`); opening the file dire
 
 ## Admin panel
 
+Each product can have up to 8 photos; the first is the main one.
+
 Open `/admin.html`. First time on a device: paste a GitHub fine-grained token (this repository only, **Contents: Read and write**) and choose an admin password (10+ characters). Afterwards only the password is needed.
 
 - Product, testimonial and detail changes are committed to `main`; the site updates in about a minute.
