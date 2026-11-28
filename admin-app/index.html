@@ -7,11 +7,17 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://raw.githubusercontent.com; media-src 'self' blob: https://raw.githubusercontent.com; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-<title>Admin | MIMI L'Afro Mart</title>
+<title>MIMI Admin</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MIMI Admin">
 <style>
-@font-face{font-family:"Bricolage Grotesque";font-weight:800;font-display:swap;src:url(fonts/bricolage-grotesque-latin-800-normal.woff2) format("woff2")}
-@font-face{font-family:"Nunito Sans";font-weight:400;font-display:swap;src:url(fonts/nunito-sans-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Nunito Sans";font-weight:700;font-display:swap;src:url(fonts/nunito-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-weight:800;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:400;font-display:swap;src:url(../fonts/nunito-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:700;font-display:swap;src:url(../fonts/nunito-sans-latin-700-normal.woff2) format("woff2")}
 :root{--green:#0f3d2e;--green2:#1b5b44;--palm:#f2a900;--chili:#c8322b;--leaf:#f4f7ee;--ink:#14211b;--mute:#5d6b63;--line:#dfe6d8;
 --d:'Bricolage Grotesque',system-ui,sans-serif;--b:'Nunito Sans',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -71,6 +77,10 @@ h3{font:800 17px var(--d);margin:18px 0 8px}
 .err{color:var(--chili);font-weight:700;margin-bottom:10px}
 details{margin-top:12px;font-size:14px}summary{cursor:pointer;font-weight:700;color:var(--green2)}ol{padding-left:20px;margin-top:6px}
 a{color:var(--green2)}
+.signin{max-width:420px;margin:0 auto}
+.logo{display:block;width:92px;height:92px;border-radius:22px;margin:6px auto 12px}
+.signin h2{text-align:center}
+.link{display:block;margin:12px auto 0;border:0;background:none;color:var(--green2);font-weight:700;cursor:pointer;min-height:36px}
 .busy{position:fixed;inset:0;z-index:30;background:rgba(8,28,20,.55);display:grid;place-items:center;padding:20px}
 .busy div{background:#fff;border-radius:16px;padding:18px 24px;font-weight:700;text-align:center}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);width:max-content;max-width:92vw;background:var(--ink);color:#fff;padding:11px 18px;border-radius:16px;opacity:0;pointer-events:none;transition:.25s;z-index:40;font-weight:700;text-align:center}
@@ -79,7 +89,7 @@ a{color:var(--green2)}
 </head>
 <body>
 <header>
- <div class="top"><b>Store Admin</b><div><a href="index.html" target="_blank" rel="noopener">View site</a><button id="out" hidden>Sign out</button></div></div>
+ <div class="top"><b>MIMI Admin</b><div><a href="../" target="_blank" rel="noopener">View site</a><button id="out" hidden>Sign out</button></div></div>
  <nav class="tabs" id="tabs" hidden></nav>
 </header>
 <main id="app"></main>
@@ -89,11 +99,12 @@ a{color:var(--green2)}
 <script>
 const OWNER="markacademic100-bot", REPO="food", MAIN="main";
 const SALES_BRANCH="admin-data", SALES_FILE="private/sales.enc.json"; // separate branch: saving a sale does not rebuild the site
-const STORE_FILE="data/store.json", KEY="mimi_admin", SESSION="mimi_session";
+const STORE_FILE="data/store.json", KEY="mimi_admin_app", SESSION="mimi_admin_session";
+const FIRST_USER="admin", FIRST_PASS="admin"; // first login on a phone; changeable in Settings
 const CATS={meat:"Meat & Fish",leaf:"Leaves & Veg",pantry:"Staples & Spices",cooked:"Cooked Meals",drinks:"Drinks"};
 const MAX_VIDEO=25*1024*1024, MAX_PHOTOS=8;
 
-let token="", password="", store=null, sales=[], tab="sales", edit=null, weekStart=null, search="", catFilter="";
+let me=null, token="", recordsKey="", store=null, sales=[], tab="sales", edit=null, weekStart=null, search="", catFilter="";
 const $=s=>document.querySelector(s), app=$("#app");
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=c=>"$"+(c/100).toLocaleString("en-CA",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -179,7 +190,9 @@ async function unseal(box,pass){
 async function loadSales(){
  let ref=await head(SALES_BRANCH);
  const text=ref?await readFile(SALES_FILE,ref):null;
- if(text!=null){sales=await unseal(JSON.parse(text),password);return}
+ if(text!=null){
+  try{sales=await unseal(JSON.parse(text),recordsKey)}catch(e){throw new Error("The records password does not match your saved sales.")}
+  return}
  if(!ref){
   try{await api("/git/refs",{method:"POST",body:{ref:"refs/heads/"+SALES_BRANCH,sha:await head(MAIN)}})}
   catch(e){if(e.status!==422)throw e}}
@@ -188,51 +201,94 @@ async function saveSales(message,change){
  sales=await commit(SALES_BRANCH,message,async ref=>{
   const text=await readFile(SALES_FILE,ref);
   const box=text==null?null:JSON.parse(text);
-  const list=change(box?await unseal(box,password):[]);
-  const next=await seal(list,password,box&&unb64(box.salt));
+  const list=change(box?await unseal(box,recordsKey):[]);
+  const next=await seal(list,recordsKey,box&&unb64(box.salt));
   return {tree:[{path:SALES_FILE,content:JSON.stringify(next)}],result:list}})}
 
-/* ---------- Sign in ---------- */
-function saved(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
-function loginView(error,fresh){
- $("#tabs").hidden=true;$("#out").hidden=true;
- const known=!fresh&&saved();
- app.innerHTML=`<form class="panel" id="login"><h2>${known?"Welcome back":"Set up this device"}</h2>
- ${error?`<p class="err">${esc(error)}</p>`:""}
- ${known?"":`<label class="field">GitHub key<input id="tk" type="password" autocomplete="off" required placeholder="github_pat_..."></label>`}
- <label class="field">Admin password<input id="pw" type="password" autocomplete="${known?"current-password":"new-password"}" required>${known?"":"<small>At least 10 characters. It locks your sales records. Use the same one on every device. It cannot be recovered if forgotten.</small>"}</label>
- ${known?"":`<label class="field">Repeat password<input id="pw2" type="password" autocomplete="new-password" required></label>`}
+/* ---------- Sign in ----------
+   The username and password lock this app on this phone. Saving to the store also needs the
+   GitHub key, entered once per phone and kept here encrypted with the login password. */
+const saved=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+const remember=()=>{try{sessionStorage.setItem(SESSION,JSON.stringify({me,token,recordsKey}))}catch(e){}};
+async function keepOnPhone(){
+ const box=await seal({user:me.user,token,recordsKey},me.pass);
+ try{localStorage.setItem(KEY,JSON.stringify(box))}catch(e){toast("This browser cannot keep your setup. You will need the key next time.")}}
+const badKey=e=>e.status===401||e.status===403||/cannot (save|access)/.test(e.message);
+function signedOutScreen(html){$("#tabs").hidden=true;$("#out").hidden=true;app.innerHTML=`<div class="signin">${html}</div>`;scrollTo(0,0)}
+
+let installEvt=null;
+const installed=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+function installCard(){
+ const box=$("#inst");if(!box)return;
+ box.hidden=installed();
+ box.innerHTML=installEvt?`<h3>Get the app</h3><button type="button" class="btn gold wide" id="ib">Install MIMI Admin</button>`
+  :`<h3>Get the app</h3><p class="muted"><b>Android (Chrome):</b> open the &#8942; menu, then <b>Install app</b> or <b>Add to Home screen</b>.<br><b>iPhone (Safari):</b> tap Share, then <b>Add to Home Screen</b>.</p>`;
+ if($("#ib"))$("#ib").onclick=async()=>{const e=installEvt;installEvt=null;e.prompt();await e.userChoice;installCard()}}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;installCard()});
+addEventListener("appinstalled",()=>{installEvt=null;const b=$("#inst");if(b)b.hidden=true;toast("Installed. Open MIMI Admin from your home screen.")});
+
+function loginView(error){
+ signedOutScreen(`<form class="panel" id="login"><img class="logo" src="icon-192.png" alt=""><h2>Admin sign in</h2>
+ ${error?`<p class="err" role="alert">${esc(error)}</p>`:""}
+ <label class="field">Username<input id="un" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+ <label class="field">Password<input id="pw" type="password" autocomplete="current-password" required></label>
  <button class="btn wide">Sign in</button>
- ${known?`<p style="margin-top:12px"><button type="button" class="btn ghost sm" id="newkey">Use a different GitHub key</button></p>`:`<details><summary>How to get the GitHub key</summary><ol>
+ ${saved()?'<button type="button" class="link" id="reset">Forgot login? Reset this phone</button>':""}</form>
+ <div class="panel" id="inst" hidden></div>`);
+ installCard();
+ $("#login").onsubmit=async e=>{
+  e.preventDefault();
+  const user=$("#un").value.trim().toLowerCase(), pass=$("#pw").value, box=saved(), wrong="Wrong username or password.";
+  if(!box){
+   if(user!==FIRST_USER||pass!==FIRST_PASS)return loginView(wrong);
+   me={user,pass};return connectView()}
+  let err="",reconnect=false;
+  await busy("Signing in…",async()=>{
+   let cfg;
+   try{cfg=await unseal(box,pass)}catch(x){err=wrong;return}
+   if(cfg.user!==user){err=wrong;return}
+   me={user,pass};token=cfg.token;recordsKey=cfg.recordsKey;
+   try{await open_()}catch(x){err=x.message;reconnect=badKey(x)}});
+  if(reconnect)connectView(err);else if(err){token=recordsKey="";loginView(err)}};
+ if($("#reset"))$("#reset").onclick=()=>{
+  if(!confirm("Reset the login on this phone? You will need the GitHub key and the records password again."))return;
+  try{localStorage.removeItem(KEY)}catch(e){}me=null;loginView()}}
+
+function connectView(error){
+ signedOutScreen(`<form class="panel" id="connect"><h2>Connect the store</h2>
+ <p class="muted" style="margin-bottom:12px">Needed once on this phone. After this you only type your username and password.</p>
+ ${error?`<p class="err" role="alert">${esc(error)}</p>`:""}
+ <label class="field">GitHub key<input id="tk" type="password" autocomplete="off" required placeholder="github_pat_..."></label>
+ <label class="field">Records password<input id="rp" type="password" autocomplete="off" required><small>At least 10 characters. It encrypts your sales records, because they are stored online. Use the same one on every phone. It cannot be recovered if forgotten.</small></label>
+ <label class="field">Repeat records password<input id="rp2" type="password" autocomplete="off" required></label>
+ <button class="btn wide">Connect</button>
+ <button type="button" class="link" id="back">Back to sign in</button>
+ <details><summary>How to get the GitHub key</summary><ol>
  <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub: new fine-grained token</a> while signed in as ${esc(OWNER)}.</li>
  <li>Name it, and choose an expiry date.</li>
  <li>Repository access: <b>Only select repositories</b>, pick <b>${esc(REPO)}</b>.</li>
  <li>Permissions: Repository permissions, <b>Contents</b>: <b>Read and write</b>.</li>
- <li>Generate it, copy it and paste it above. Never share it.</li></ol></details>`}</form>`;
- $("#login").onsubmit=async e=>{
+ <li>Generate it, copy it and paste it above. Never share it.</li></ol></details></form>`);
+ $("#back").onclick=()=>{token=recordsKey="";loginView()};
+ $("#connect").onsubmit=async e=>{
   e.preventDefault();
-  const pw=$("#pw").value, tk=$("#tk")&&$("#tk").value.trim();
-  if(!known){
-   if(pw.length<10)return toast("Use at least 10 characters");
-   if(pw!==$("#pw2").value)return toast("The passwords do not match")}
+  const rp=$("#rp").value;
+  if(rp.length<10)return toast("Use at least 10 characters for the records password");
+  if(rp!==$("#rp2").value)return toast("The records passwords do not match");
+  token=$("#tk").value.trim();recordsKey=rp;
   let err="";
-  await busy("Signing in…",async()=>{
-   try{
-    token=known?(await unseal(known,pw)).token:tk;password=pw;
-    await open_();
-    if(!known)try{localStorage.setItem(KEY,JSON.stringify(await seal({token},pw)))}catch(x){}
-   }catch(x){err=x.message}});
-  if(err){token=password="";loginView(err,fresh)}};
- if($("#newkey"))$("#newkey").onclick=()=>loginView("",true)}
+  await busy("Connecting…",async()=>{try{await open_();await keepOnPhone()}catch(x){err=x.message}});
+  if(err){token=recordsKey="";connectView(err)}}}
+
 async function open_(){
  const repo=await api("");
  if(repo.permissions&&!repo.permissions.push)throw new Error("This key cannot save changes. Give it Contents: Read and write.");
  const ref=await head(MAIN);
  store=parseStore(await readFile(STORE_FILE,ref));
  await loadSales();
- try{sessionStorage.setItem(SESSION,JSON.stringify({token,password}))}catch(e){}
+ remember();
  $("#tabs").hidden=false;$("#out").hidden=false;weekStart=monday(new Date());render()}
-$("#out").onclick=()=>{try{sessionStorage.removeItem(SESSION)}catch(e){}token=password="";store=null;sales=[];keys.clear();edit=null;tab="sales";search=catFilter="";dropPending();loginView()};
+$("#out").onclick=()=>{try{sessionStorage.removeItem(SESSION)}catch(e){}me=null;token=recordsKey="";store=null;sales=[];keys.clear();edit=null;tab="sales";search=catFilter="";dropPending();loginView()};
 
 /* ---------- Views ---------- */
 function render(){
@@ -414,17 +470,30 @@ function reviewForm(){
 function settingsView(){
  const S=store.settings;
  const F=[["whatsapp","WhatsApp number for orders","input","Digits with country code, e.g. 1 followed by the 10-digit number"],["phone","Phone","input"],["email","Email","input"],["address","Address","textarea"],["hours","Opening hours","textarea"],["about","About page","textarea","",6],["terms","Terms page","textarea","Leave an empty line between paragraphs",10],["privacy","Privacy page","textarea","",8]];
- app.innerHTML=`<form class="panel" id="sf"><h2>Store details</h2>${F.map(([k,l,t,h,n])=>`<label class="field">${l}${t==="input"?`<input id="f_${k}" value="${esc(S[k])}">`:`<textarea id="f_${k}" rows="${n||2}">${esc(S[k])}</textarea>`}${h?`<small>${h}</small>`:""}</label>`).join("")}<button class="btn wide">Save details</button></form>`;
+ app.innerHTML=`<form class="panel" id="sf"><h2>Store details</h2>${F.map(([k,l,t,h,n])=>`<label class="field">${l}${t==="input"?`<input id="f_${k}" value="${esc(S[k])}">`:`<textarea id="f_${k}" rows="${n||2}">${esc(S[k])}</textarea>`}${h?`<small>${h}</small>`:""}</label>`).join("")}<button class="btn wide">Save details</button></form>
+ <form class="panel" id="lf"><h3>Login details</h3><p class="muted" style="margin-bottom:10px">For signing in to this app on this phone.</p>
+ <label class="field">Username<input id="nu" value="${esc(me.user)}" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+ <label class="field">New password<input id="np" type="password" autocomplete="new-password" required></label>
+ <label class="field">Repeat new password<input id="np2" type="password" autocomplete="new-password" required></label>
+ <button class="btn ghost wide">Change login</button></form>`;
+ $("#lf").onsubmit=async e=>{
+  e.preventDefault();
+  const user=$("#nu").value.trim().toLowerCase(), pass=$("#np").value;
+  if(!user)return toast("Enter a username");
+  if(pass.length<5)return toast("Use at least 5 characters");
+  if(pass!==$("#np2").value)return toast("The passwords do not match");
+  if(await busy("Saving…",async()=>{me={user,pass};await keepOnPhone();remember()})){render();toast("Login changed on this phone")}};
  $("#sf").onsubmit=async e=>{
   e.preventDefault();
   const v={};F.forEach(([k])=>v[k]=$("#f_"+k).value.trim());v.whatsapp=v.whatsapp.replace(/\D/g,"");
   if(await busy("Saving…",()=>saveStore("Update store details",s=>{Object.assign(s.settings,v)}))){render();toast(SITE_NOTE)}}}
 
 /* ---------- Start ---------- */
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 (async()=>{
  let s=null;try{s=JSON.parse(sessionStorage.getItem(SESSION))}catch(e){}
- if(!crypto.subtle){app.innerHTML='<p class="err">Open this page with https to use the admin panel.</p>';return}
- if(s){let err="";await busy("Loading…",async()=>{try{token=s.token;password=s.password;await open_()}catch(e){err=e.message}});if(err)loginView(err)}
+ if(!crypto.subtle){app.innerHTML='<p class="err">Open this app with https.</p>';return}
+ if(s&&s.me){let err="";await busy("Loading…",async()=>{try{me=s.me;token=s.token;recordsKey=s.recordsKey;await open_()}catch(e){err=e.message}});if(err)loginView(err)}
  else loginView()})();
 </script>
 </body>
