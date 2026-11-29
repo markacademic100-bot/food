@@ -455,6 +455,8 @@ function reviews(){
 function zoom(b){const v=$("#view");v.querySelector("img").src=b.querySelector("img").src;v.classList.add("show")}
 
 function wa(t){open("https://wa.me/"+String(S.whatsapp||"").replace(/\D/g,"")+"?text="+encodeURIComponent(t),"_blank")}
+function saveOrder(o){ // keeps a copy of the order in the database; the WhatsApp message still goes out even if this fails
+ try{fetch("api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}}
 function sendOrder(){
  if(status!=="ready"){toast("Still loading. Try again");return}
  const nm=ship.nm.trim();if(!nm){toast("Please enter your name");$("#nm").focus();return}
@@ -467,6 +469,7 @@ function sendOrder(){
  const method=S.cardPay&&$("#paym")&&$("#paym").value==="card"?"card":"etransfer";
  const text=`New order ${no} from ${nm}\n\n${l}\n\nTotal: ${money(tot)}${ask?"+":""}\nPayment: ${method==="card"?"Card (please send a Square payment link)":"Interac e-Transfer"}\n${where}${ship.notes.trim()?"\nNotes: "+ship.notes.trim():""}`;
  keepOrder({no,total:tot,ask,method,text,cart:{...cart}});
+ saveOrder({no,name:nm,items:ids.map(i=>{const p=find(i);return{id:p.id,name:p.name,price:p.price,qty:cart[i]}}),mode:ship.mode,method,address:delivery?addressLine():"",pin:delivery&&ship.pin?ship.pin:null,notes:ship.notes.trim(),text});
  wa(text);cart={};upd();go("pay")}
 function sendCooked(){
  if(status!=="ready"){toast("Still loading. Try again");return}
@@ -484,7 +487,9 @@ function render(keep){
 async function load(){
  status="loading";
  try{
-  const r=await fetch("data/store.json?t="+Date.now(),{cache:"no-store"});
+  // The server (database) first; the plain file if there is no server, so the shop always opens.
+  let r=await fetch("api/store?t="+Date.now(),{cache:"no-store"}).catch(()=>null);
+  if(!r||!r.ok||!(r.headers.get("content-type")||"").includes("json"))r=await fetch("data/store.json?t="+Date.now(),{cache:"no-store"});
   if(!r.ok)throw new Error(r.status);
   const d=await r.json();
   S=d.settings||{};R=d.reviews||[];P=(d.products||[]).filter(p=>!p.hidden);

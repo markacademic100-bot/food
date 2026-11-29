@@ -43,3 +43,22 @@ Each product can have up to 8 photos; the first is the main one.
 - Orders arrive on WhatsApp, so confirmed sales are recorded by hand in the Sales tab.
 
 Pull before editing: the admin app commits to this repository.
+
+## Backend (Cloudflare Pages + Turso)
+
+`functions/` holds the server code (Cloudflare Pages Functions). It talks to a Turso database over HTTP.
+Tables are created automatically on first use.
+
+Set these in Cloudflare: Workers & Pages > your project > Settings > Variables and Secrets (add them as **secrets**):
+
+| Name | What it is |
+|---|---|
+| `TURSO_URL` | the database URL, `libsql://...turso.io` |
+| `TURSO_AUTH_TOKEN` | the Turso token |
+| `SESSION_SECRET` | any long random text (40+ characters) that signs the admin login |
+| `ADMIN_PASSWORD` | the first admin password (the first sign-in saves it hashed in the database) |
+| `ADMIN_USERNAME` | optional, defaults to `admin` |
+
+Public: `GET /api/store`, `POST /api/orders`. Admin (login cookie): `POST /api/admin/login`, `GET|DELETE /api/admin/me`,
+`PUT /api/admin/store`, `GET|PATCH /api/admin/orders`, `POST /api/admin/password`.
+Without these secrets the site keeps working from `data/store.json`.
