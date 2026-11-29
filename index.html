@@ -638,7 +638,9 @@ function sendOrder(){
  const where=delivery?`Delivery\nAddress: ${addressLine()}${ship.pin?"\nMap pin: "+mapLink(ship.pin):""}`:"Pickup";
  const no=orderNumber();
  const method=S.cardPay&&$("#paym")&&$("#paym").value==="card"?"card":"etransfer";
- const text=`New order ${no} from ${nm}\n\n${l}\n\nTotal: ${money(tot)}${ask?"+":""}\nPayment: ${method==="card"?"Card (please send a Square payment link)":"Interac e-Transfer"}\n${where}${ship.notes.trim()?"\nNotes: "+ship.notes.trim():""}`;
+ // delivery orders paid by e-Transfer carry the payment email in the message
+ const pay=method==="card"?"Card (please send a Square payment link)":!delivery?"Interac e-Transfer":S.payEmail?`Interac e-Transfer\ne-Transfer email: ${S.payEmail}${S.payName?"\nAccount name: "+S.payName:""}\ne-Transfer message: ${no}`:"Interac e-Transfer (please send me the e-Transfer email)";
+ const text=`New order ${no} from ${nm}\n\n${l}\n\nTotal: ${money(tot)}${ask?"+":""}\nPayment: ${pay}\n${where}${ship.notes.trim()?"\nNotes: "+ship.notes.trim():""}`;
  keepOrder({no,total:tot,ask,method,text,cart:{...cart}});
  saveOrder({no,name:nm,items:ids.map(i=>{const p=find(i);return{id:p.id,name:p.name,price:p.price,qty:cart[i]}}),mode:ship.mode,method,address:delivery?addressLine():"",pin:delivery&&ship.pin?ship.pin:null,notes:ship.notes.trim(),text});
  wa(text);cart={};upd();go("pay")}
