@@ -7,11 +7,15 @@ import * as me from "./functions/api/admin/me.js";
 import * as adminStore from "./functions/api/admin/store.js";
 import * as adminOrders from "./functions/api/admin/orders.js";
 import * as password from "./functions/api/admin/password.js";
+import * as upload from "./functions/api/admin/upload.js";
+import * as adminMedia from "./functions/api/admin/media.js";
+import * as media from "./functions/media.js";
 
 const routes = {
   "/api/store": store, "/api/orders": orders,
   "/api/admin/login": login, "/api/admin/me": me, "/api/admin/store": adminStore,
-  "/api/admin/orders": adminOrders, "/api/admin/password": password
+  "/api/admin/orders": adminOrders, "/api/admin/password": password,
+  "/api/admin/upload": upload, "/api/admin/media": adminMedia
 };
 const reply = (o, status) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -26,6 +30,7 @@ export default {
       if (!handler) return reply({ error: "Method not allowed" }, 405);
       try { return await handler({ request, env, ctx }); } catch (e) { return reply({ error: "Server error" }, 500); }
     }
+    if (url.pathname.startsWith("/media/")) return media.onRequestGet({ request, env, ctx });
     return env.ASSETS.fetch(request);
   }
 };

@@ -29,6 +29,7 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS reviews(id TEXT PRIMARY KEY, sort INTEGER NOT NULL, data TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS orders(no TEXT PRIMARY KEY, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', name TEXT, mode TEXT, method TEXT, total REAL, ask INTEGER NOT NULL DEFAULT 0, verified INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS orders_created ON orders(created_at)",
+  "CREATE TABLE IF NOT EXISTS media(key TEXT PRIMARY KEY, type TEXT NOT NULL, size INTEGER NOT NULL, name TEXT, created_at TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS admins(username TEXT PRIMARY KEY, pass TEXT NOT NULL, updated_at TEXT NOT NULL)"
 ];
 let ready = false;

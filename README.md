@@ -68,3 +68,10 @@ Without these secrets the site keeps working from `data/store.json`.
 `wrangler.jsonc` + `worker.js` run the `/api/*` routes and serve the site files. `.assetsignore` keeps server code and config out of the public files.
 The Worker name in `wrangler.jsonc` ("food") must match the Worker's name in the Cloudflare dashboard.
 Secrets are added in the dashboard: Workers & Pages > the Worker > Settings > Variables and secrets.
+
+### Photos and videos (Cloudflare R2)
+
+Uploads go to an R2 bucket bound as `PHOTOS` (bucket `food-media`) and are served from `/media/<name>`.
+Admin endpoints: `POST /api/admin/upload` (raw file body + Content-Type; photos up to 3 MB: JPG/PNG/WebP, videos up to 25 MB: MP4/MOV/WebM),
+`GET|DELETE /api/admin/media`. Files are checked by content, not just by name. Add this to `wrangler.jsonc` once the bucket exists:
+`"r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "food-media" }]`
