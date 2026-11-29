@@ -130,7 +130,7 @@ h2{font:800 26px/1.1 var(--d);letter-spacing:-.01em;margin:6px 0 4px}
 .mapm.show{display:flex;animation:up .3s both}
 .mp-top{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--green);color:#fff;padding:10px 14px}
 .mp-top b{font:800 18px var(--d)}.mp-top button{width:38px;height:38px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:24px;cursor:pointer}
-.mp-map{position:relative;flex:1;min-height:0}#map{position:absolute;inset:0;z-index:0}
+.mp-map{position:relative;flex:1;min-height:0}#map{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 .cross{position:absolute;left:50%;top:50%;width:32px;height:44px;transform:translate(-50%,-98%);pointer-events:none;z-index:1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
 .mp-foot{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 .mp-foot p{font-size:13.5px;text-align:center;min-height:20px}
@@ -349,7 +349,7 @@ function cartPage(){
  <button class="big" onclick="sendOrder()">Send order on WhatsApp</button></div>${lastLink()}`}
 
 /* ---------- Canadian delivery address and map pin ---------- */
-const ship={nm:"",mode:"Pickup",unit:"",street:"",city:"",prov:"",postal:"",notes:"",pay:"etransfer",pin:null,looked:false};
+const ship={nm:"",mode:"Pickup",unit:"",street:"",city:"",prov:"",postal:"",notes:"",pay:"etransfer",pin:null,looked:""};
 const PROVINCES={AB:"Alberta",BC:"British Columbia",MB:"Manitoba",NB:"New Brunswick",NL:"Newfoundland and Labrador",NS:"Nova Scotia",NT:"Northwest Territories",NU:"Nunavut",ON:"Ontario",PE:"Prince Edward Island",QC:"Quebec",SK:"Saskatchewan",YT:"Yukon"};
 const POSTAL=/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] \d[ABCEGHJ-NPRSTV-Z]\d$/;
 const postalForm=v=>{const t=String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");return t.length===6?t.slice(0,3)+" "+t.slice(3):String(v||"").toUpperCase().trim()};
@@ -360,8 +360,8 @@ function addressForm(){
  return `<div class="addr" id="addr" ${ship.mode==="Delivery"?"":"hidden"}>
  <h3>Delivery address</h3>
  <div class="reach pick"><button type="button" onclick="openMap(true)">Use my location</button><button type="button" onclick="openMap()">Pick on map</button></div>
- ${ship.pin?`<div class="pinned"><span><b>Map pin saved</b><a href="${mapLink(ship.pin)}" target="_blank" rel="noopener">Check it in Google Maps</a></span><button type="button" class="chip" onclick="ship.pin=null;ship.looked=false;render(true)">Remove</button></div>`:""}
- ${ship.looked?'<p class="found">Address filled from your pin. Please check it. <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Powered by Geoapify</a>, &copy; OpenStreetMap contributors</p>':""}
+ ${ship.pin?`<div class="pinned"><span><b>Map pin saved</b><a href="${mapLink(ship.pin)}" target="_blank" rel="noopener">Check it in Google Maps</a></span><button type="button" class="chip" onclick="ship.pin=null;ship.looked='';render(true)">Remove</button></div>`:""}
+ ${ship.looked?`<p class="found">Address filled from your pin. Please check it. ${ship.looked==="google"?"Address from Google Maps.":'<a href="https://www.geoapify.com/" target="_blank" rel="noopener">Powered by Geoapify</a>, &copy; OpenStreetMap contributors'}</p>`:""}
  ${field("street","Street number and name","address-line1",'placeholder="123 Main Street"')}
  ${field("unit","Apartment / unit (if any)","address-line2",'placeholder="12"')}
  ${field("city","City","address-level2")}
@@ -382,40 +382,94 @@ function addressProblem(){
  if(!POSTAL.test(postalForm(ship.postal)))return ["postal","Enter a Canadian postal code, like A1A 1A1"];
  return null}
 
-let map=null, mapOpen=0, mapLibrary=null;
+let map=null, mapOpen=0, mapLibrary=null, googleLibrary=null, googleFailed=false, wantLocate=false;
 function loadMapLibrary(){
  return mapLibrary||(mapLibrary=new Promise((ok,no)=>{
   const css=document.createElement("link");css.rel="stylesheet";css.href="vendor/leaflet/leaflet.css";document.head.appendChild(css);
   const js=document.createElement("script");js.src="vendor/leaflet/leaflet.js";js.onload=ok;js.onerror=()=>{mapLibrary=null;js.remove();no()};document.head.appendChild(js)}))}
+// Google Maps is used when settings.googleKey is set: every road, building, business and place name.
+const useGoogle=()=>!!S.googleKey&&!googleFailed;
+function loadGoogle(){
+ return googleLibrary||(googleLibrary=new Promise((ok,no)=>{
+  const js=document.createElement("script"),fail=()=>{clearTimeout(timer);googleLibrary=null;js.remove();no()},timer=setTimeout(fail,12000);
+  window.mimiGoogle=()=>Promise.all(["maps","marker","geocoding"].map(n=>google.maps.importLibrary(n))).then(()=>{clearTimeout(timer);ok()},fail);
+  js.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(S.googleKey)}&v=weekly&loading=async&callback=mimiGoogle&language=en&region=CA`;
+  js.async=true;js.onerror=fail;document.head.appendChild(js)}))}
+// Google calls this when the key is wrong, restricted to another website, or billing is off.
+window.gm_authFailure=()=>{
+ googleFailed=true;
+ if(map&&map.google){map=null;const old=$("#map"),box=document.createElement("div");box.id="map";old.replaceWith(box)}
+ if($("#mapm").classList.contains("show"))showMap(mapOpen,wantLocate)};
 const mapSay=m=>$("#mapmsg").textContent=m;
 const SAT_NOTE='Imagery &copy; Esri, Vantor, Earthstar Geographics, and the GIS User Community';
-let pinMark=null,pinAcc=null,mapPin=null;
-const pinIcon=()=>L.divIcon({className:"pinicon",html:'<svg viewBox="0 0 32 44" aria-hidden="true"><path d="M16 43S30 27 30 16a14 14 0 10-28 0c0 11 14 27 14 27z" fill="#c8322b" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="#fff"/></svg>',iconSize:[32,44],iconAnchor:[16,43]});
+let mapPin=null;
+const PIN_SVG='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="44" viewBox="0 0 32 44" aria-hidden="true"><path d="M16 43S30 27 30 16a14 14 0 10-28 0c0 11 14 27 14 27z" fill="#c8322b" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="#fff"/></svg>';
 function setPin(ll,accuracy){ // drops (or moves) the pin; it can be dragged to fine tune
  mapPin={lat:ll.lat,lng:ll.lng};
- if(!pinMark){pinMark=L.marker(ll,{icon:pinIcon(),draggable:true,keyboard:false}).addTo(map);
-  pinMark.on("dragend",()=>{const p=pinMark.getLatLng();mapPin={lat:p.lat,lng:p.lng};mapSay("Pin moved. Tap Use this spot when it is on your door.")})}
- else pinMark.setLatLng(ll);
- if(pinAcc){map.removeLayer(pinAcc);pinAcc=null}
- if(accuracy&&accuracy>8)pinAcc=L.circle(ll,{radius:accuracy,weight:1,color:"#fff",fillColor:"#4aa3ff",fillOpacity:.18,interactive:false}).addTo(map);
+ map.mark(mapPin);
+ map.ring(mapPin,accuracy>8?accuracy:0);
  $("#usespot").disabled=false}
+function pinDragged(p){mapPin={lat:p.lat,lng:p.lng};mapSay("Pin moved. Tap Use this spot when it is on your door.")}
+function tapped(ll){
+ if(map.zoom()<14){mapSay("Zoom in until you can see your building, then tap it.");return}
+ setPin(ll);mapSay("Pin placed. Drag it to adjust, then tap Use this spot.")}
+// Both maps offer the same few actions: view, zoom, mark, ring and resize.
+function googleMap(el){
+ const g=google.maps,m=new g.Map(el,{center:{lat:56,lng:-96},zoom:3,mapTypeId:"hybrid",tilt:0,
+  gestureHandling:"greedy",clickableIcons:false,streetViewControl:false,fullscreenControl:false,zoomControl:true,draggableCursor:"crosshair",
+  mapTypeControl:true,mapTypeControlOptions:{mapTypeIds:["hybrid","roadmap"],position:g.ControlPosition.TOP_RIGHT}});
+ let marker=null,circle=null;
+ m.addListener("click",e=>tapped(e.latLng.toJSON()));
+ return {google:true,
+  view:(p,z)=>{m.setCenter(p);m.setZoom(z)},
+  zoom:()=>m.getZoom(),
+  mark(p){
+   if(marker)return marker.setPosition(p);
+   marker=new g.Marker({map:m,position:p,draggable:true,icon:{url:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(PIN_SVG),anchor:new g.Point(16,43)}});
+   marker.addListener("dragend",()=>pinDragged(marker.getPosition().toJSON()))},
+  ring(p,r){
+   if(circle){circle.setMap(null);circle=null}
+   if(r)circle=new g.Circle({map:m,center:p,radius:r,strokeWeight:1,strokeColor:"#fff",fillColor:"#4aa3ff",fillOpacity:.18,clickable:false})},
+  resize(){}}}
+function leafletMap(el){
+ const m=L.map(el,{zoomControl:true,maxZoom:20});
+ // Satellite photos with street names and place labels on top, plus a plain street map to switch to.
+ const esri=p=>`https://server.arcgisonline.com/ArcGIS/rest/services/${p}/MapServer/tile/{z}/{y}/{x}`,opt={maxZoom:20,maxNativeZoom:18};
+ const sat=L.layerGroup([L.tileLayer(esri("World_Imagery"),{...opt,attribution:SAT_NOTE}),L.tileLayer(esri("Reference/World_Transportation"),opt),L.tileLayer(esri("Reference/World_Boundaries_and_Places"),opt)]);
+ const street=L.tileLayer(S.mapTiles||"https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,maxNativeZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'});
+ sat.addTo(m);L.control.layers({"Satellite":sat,"Map":street},null,{position:"topright",collapsed:false}).addTo(m);
+ const icon=L.divIcon({className:"pinicon",html:PIN_SVG,iconSize:[32,44],iconAnchor:[16,43]});
+ let marker=null,circle=null;
+ m.on("click",e=>tapped(e.latlng));
+ return {google:false,
+  view:(p,z)=>m.setView(p,z),
+  zoom:()=>m.getZoom(),
+  mark(p){
+   if(marker)return marker.setLatLng(p);
+   marker=L.marker(p,{icon,draggable:true,keyboard:false}).addTo(m);
+   marker.on("dragend",()=>pinDragged(marker.getLatLng()))},
+  ring(p,r){
+   if(circle){m.removeLayer(circle);circle=null}
+   if(r)circle=L.circle(p,{radius:r,weight:1,color:"#fff",fillColor:"#4aa3ff",fillOpacity:.18,interactive:false}).addTo(m)},
+  resize:()=>m.invalidateSize()}}
 async function openMap(locate){
  const session=++mapOpen;
  history.pushState({map:1},"");$("#toast").classList.remove("show");$("#mapm").classList.add("show");document.body.style.overflow="hidden";
+ await showMap(session,locate)}
+async function showMap(session,locate){
+ wantLocate=!!locate;
+ const gone=()=>session!==mapOpen||!$("#mapm").classList.contains("show");
+ if(!map)$("#usespot").disabled=true;
  mapSay("Loading the map...");
- try{await loadMapLibrary()}catch(e){return mapSay("The map could not load. Check your connection, or type your address instead.")}
- if(session!==mapOpen||!$("#mapm").classList.contains("show"))return;
- if(!map){
-  map=L.map("map",{zoomControl:true,maxZoom:20});
-  // Satellite photos with street names and place labels on top (like Google Earth), plus a plain street map to switch to.
-  const esri=p=>`https://server.arcgisonline.com/ArcGIS/rest/services/${p}/MapServer/tile/{z}/{y}/{x}`,opt={maxZoom:20,maxNativeZoom:18};
-  const sat=L.layerGroup([L.tileLayer(esri("World_Imagery"),{...opt,attribution:SAT_NOTE}),L.tileLayer(esri("Reference/World_Transportation"),opt),L.tileLayer(esri("Reference/World_Boundaries_and_Places"),opt)]);
-  const street=L.tileLayer(S.mapTiles||"https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,maxNativeZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'});
-  sat.addTo(map);L.control.layers({"Satellite":sat,"Map":street},null,{position:"topright",collapsed:false}).addTo(map);
-  map.on("click",e=>{if(map.getZoom()<14)return mapSay("Zoom in until you can see your building, then tap it.");setPin(e.latlng);mapSay("Pin placed. Drag it to adjust, then tap Use this spot.")})}
- map.invalidateSize();
- $("#usespot").disabled=!mapPin;
- if(ship.pin){setPin(ship.pin);map.setView([ship.pin.lat,ship.pin.lng],18)}else map.setView([56,-96],3);
+ let wantGoogle=map?map.google:useGoogle();
+ if(wantGoogle){try{await loadGoogle()}catch(e){wantGoogle=false}if(gone())return;wantGoogle=wantGoogle&&!googleFailed}
+ if(!wantGoogle){try{await loadMapLibrary()}catch(e){return mapSay("The map could not load. Check your connection, or type your address instead.")}}
+ if(gone())return;
+ if(!map)map=wantGoogle?googleMap($("#map")):leafletMap($("#map"));
+ map.resize();
+ const start=ship.pin||mapPin;
+ $("#usespot").disabled=!start;
+ if(start){setPin(start);map.view(start,18)}else map.view({lat:56,lng:-96},3);
  mapSay(ship.pin?"Your pin is saved. Tap a new spot to move it.":"Zoom in and tap your door to drop a pin, or use My location.");
  if(locate)myLocation()}
 function myLocation(){
@@ -424,36 +478,50 @@ function myLocation(){
  mapSay("Finding your location...");
  navigator.geolocation.getCurrentPosition(pos=>{
   if(session!==mapOpen||!map)return;
-  const ll=L.latLng(pos.coords.latitude,pos.coords.longitude);
-  map.setView(ll,18);setPin(ll,pos.coords.accuracy);
+  const ll={lat:pos.coords.latitude,lng:pos.coords.longitude};
+  map.view(ll,18);setPin(ll,pos.coords.accuracy);
   mapSay(`Found you, accurate to about ${Math.max(5,Math.round(pos.coords.accuracy))} m. Drag the pin onto your door if needed, then tap Use this spot.`)},
  err=>{if(session!==mapOpen)return;mapSay(err.code===1?"Location is blocked. Allow it in your browser settings, or tap the map on your door.":"Could not find your location. Tap the map on your door.")},
  {enableHighAccuracy:true,timeout:15000,maximumAge:0})}
 // rough outline of Canada, used when address lookup is off
 const roughlyCanada=(lat,lng)=>lat>=41.6&&lat<=83.2&&lng>=-141.1&&lng<=-52.5;
+// Address at a pin from Google (needs the Geocoding API on the same key). Returns null if unavailable.
+async function googleAddress(pin){
+ try{
+  const list=(await Promise.race([new google.maps.Geocoder().geocode({location:pin}),new Promise((_,no)=>setTimeout(no,8000))])).results||[];
+  const best=list.find(x=>x.types.some(t=>t==="street_address"||t==="premise"||t==="subpremise"))||list.find(x=>x.address_components.some(c=>c.types.includes("route")))||list[0];
+  if(!best)return null;
+  const part=(...types)=>{for(const t of types){const c=best.address_components.find(c=>c.types.includes(t));if(c)return c}return {}};
+  return {country_code:(part("country").short_name||"").toLowerCase(),housenumber:part("street_number").long_name,street:part("route").long_name,
+   city:part("locality","postal_town","sublocality","administrative_area_level_3").long_name,state_code:part("administrative_area_level_1").short_name,postcode:part("postal_code").long_name}
+ }catch(e){return null}}
 async function useSpot(){
  if(!map)return;
  if(!mapPin)return mapSay("Tap the map to drop a pin first.");
  const pin={lat:+mapPin.lat.toFixed(6),lng:+mapPin.lng.toFixed(6)};
  if(!roughlyCanada(pin.lat,pin.lng))return mapSay("That spot is outside Canada. Move the map to your delivery address.");
- let found=null;
- if(S.geoKey){
+ let found=null,source="";
+ const onGoogle=map.google&&!googleFailed;
+ if(onGoogle||S.geoKey){
   mapSay("Finding the address...");$("#usespot").disabled=true;
   const session=mapOpen;
-  try{
-   const r=await fetch(`https://api.geoapify.com/v1/geocode/reverse?lat=${pin.lat}&lon=${pin.lng}&format=json&lang=en&apiKey=${encodeURIComponent(S.geoKey)}`);
-   if(r.ok)found=((await r.json()).results||[])[0]||null}catch(e){}
+  if(onGoogle){found=await googleAddress(pin);if(found)source="google"}
+  if(!found&&S.geoKey){
+   try{
+    const r=await fetch(`https://api.geoapify.com/v1/geocode/reverse?lat=${pin.lat}&lon=${pin.lng}&format=json&lang=en&apiKey=${encodeURIComponent(S.geoKey)}`);
+    if(r.ok)found=((await r.json()).results||[])[0]||null}catch(e){}
+   if(found)source="geoapify"}
   $("#usespot").disabled=false;
   if(session!==mapOpen||!$("#mapm").classList.contains("show"))return;
   if(found&&found.country_code&&found.country_code!=="ca")return mapSay("That spot is outside Canada. Move the map to your delivery address.")}
- ship.pin=pin;ship.mode="Delivery";ship.looked=false;
+ ship.pin=pin;ship.mode="Delivery";ship.looked="";
  if(found){
   // replace the address with the one at the pin; unit numbers cannot be detected
   ship.street=[found.housenumber,found.street].filter(Boolean).join(" ");
   ship.city=found.city||found.town||found.village||"";
   ship.prov=PROVINCES[found.state_code]?found.state_code:"";
   const code=postalForm(found.postcode);ship.postal=POSTAL.test(code)?code:"";
-  ship.unit="";ship.looked=true}
+  ship.unit="";ship.looked=source}
  closeMap();render(true);
  toast(found?"Check your address and add your unit number":"Pin saved. Now check the address fields")}
 function hideMap(){if(!$("#mapm").classList.contains("show"))return;mapOpen++;$("#mapm").classList.remove("show");document.body.style.overflow=""}
@@ -544,7 +612,7 @@ function warmUp(){
  if(warmUp.done||(navigator.connection&&navigator.connection.saveData))return;warmUp.done=true;
  const urls=[...new Set([...document.images].map(i=>i.getAttribute("src")).concat(P.flatMap(photos)))].filter(Boolean);
  let i=0;
- const next=()=>{if(i>=urls.length){loadMapLibrary().catch(()=>{});return}
+ const next=()=>{if(i>=urls.length){if(!useGoogle())loadMapLibrary().catch(()=>{});return}
   const im=new Image();im.decoding="async";im.src=urls[i++];warm.push(im);
   (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(next)};
  const start=()=>{for(let k=0;k<4;k++)next()};

@@ -23,8 +23,11 @@ Not built yet: automatic payment confirmation. It needs the bank or provider's A
 
 Delivery orders use Canadian address fields (province list, postal code check). Customers can pin their door on a map; the order includes a Google Maps link.
 
-- Map: Leaflet (`vendor/leaflet/`) with tiles from `settings.mapTiles` (OpenStreetMap by default: best effort, no guarantee, see its tile usage policy).
-- Address from pin: set `settings.geoKey` to a Geoapify API key. Empty means customers type the address.
+- **Full map (Google Maps):** set `settings.googleKey` in `data/store.json`. Customers get Google's satellite view with all roads, buildings, businesses and place names, plus a street map. They tap or drag to place the pin, or use their location.
+- **Getting the key:** in Google Cloud, create a project, turn on billing, enable **Maps JavaScript API** and **Geocoding API**, then create an API key. Under key restrictions, allow only your website addresses (for example `markacademic100-bot.github.io/*` and your Cloudflare domain) and only those two APIs. Google gives a free monthly allowance (10,000 map loads and 10,000 address lookups when last checked) and charges beyond it, so set a daily quota and a budget alert.
+- **If the backend database already holds the store data,** add `googleKey` there; the file is only the fallback.
+- **Without a key, or if Google rejects it:** the basic map (Leaflet, `vendor/leaflet/`) uses Esri satellite tiles and `settings.mapTiles` (OpenStreetMap). Esri staff have stated that the keyless Esri service used here is not available for commercial use, so use the Google key (or a licensed tile provider) for the live shop.
+- **Address from pin:** uses Google when its key is set. Otherwise `settings.geoKey` (Geoapify). With neither, customers type the address.
 
 ## Admin app
 
