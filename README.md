@@ -62,3 +62,9 @@ Set these in Cloudflare: Workers & Pages > your project > Settings > Variables a
 Public: `GET /api/store`, `POST /api/orders`. Admin (login cookie): `POST /api/admin/login`, `GET|DELETE /api/admin/me`,
 `PUT /api/admin/store`, `GET|PATCH /api/admin/orders`, `POST /api/admin/password`.
 Without these secrets the site keeps working from `data/store.json`.
+
+### Deploying as a Cloudflare Worker (static files + API)
+
+`wrangler.jsonc` + `worker.js` run the `/api/*` routes and serve the site files. `.assetsignore` keeps server code and config out of the public files.
+The Worker name in `wrangler.jsonc` ("food") must match the Worker's name in the Cloudflare dashboard.
+Secrets are added in the dashboard: Workers & Pages > the Worker > Settings > Variables and secrets.
