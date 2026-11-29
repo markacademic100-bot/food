@@ -19,7 +19,7 @@ export async function onRequestPost({ request, env }) {
       if (price == null) ask = 1; else total += price * q;
       lines.push({ id: String(it.id).slice(0, 40), name: String(p ? p.name : it.name).slice(0, 120), price, qty: q });
     }
-    const data = { items: lines, address: String(b.address || "").slice(0, 300), pin: b.pin && typeof b.pin === "object" ? { lat: Number(b.pin.lat), lng: Number(b.pin.lng) } : null, notes: String(b.notes || "").slice(0, 500), text: String(b.text || "").slice(0, 2500) };
+    const data = { items: lines, address: String(b.address || "").slice(0, 300), pin: b.pin && typeof b.pin === "object" ? { lat: Number(b.pin.lat), lng: Number(b.pin.lng) } : null, notes: String(b.notes || "").slice(0, 500), text: String(b.text || "").slice(0, 12000) };
     await query(env, "INSERT OR IGNORE INTO orders(no,created_at,status,name,mode,method,total,ask,verified,data) VALUES(?,?,?,?,?,?,?,?,?,?)",
       [no, new Date().toISOString(), "new", name, b.mode === "Delivery" ? "Delivery" : "Pickup", b.method === "card" ? "card" : "etransfer", Math.round(total * 100) / 100, ask, verified, JSON.stringify(data)]);
     return json({ ok: true, no });

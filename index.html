@@ -626,13 +626,16 @@ function reviews(){
 function zoom(b){const v=$("#view");v.querySelector("img").src=b.querySelector("img").src;v.classList.add("show")}
 
 function wa(t){open("https://wa.me/"+String(S.whatsapp||"").replace(/\D/g,"")+"?text="+encodeURIComponent(t),"_blank")}
+// full web address of a food's main picture, so it can be opened from the WhatsApp message
+function photoLink(p){const src=[p.img,...(p.imgs||[])].find(Boolean);
+ return src&&!/^(data|blob):/.test(src)?"\n  Picture: "+new URL(src,location.href).href:""}
 function saveOrder(o){ // keeps a copy of the order in the database; the WhatsApp message still goes out even if this fails
  try{fetch("api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}}
 function sendOrder(){
  if(status!=="ready"){toast("Still loading. Try again");return}
  const nm=ship.nm.trim();if(!nm){toast("Please enter your name");$("#nm").focus();return}
  const ids=Object.keys(cart).filter(find);if(!ids.length){toast("Your order is empty");return}
- let tot=0,ask=false,l=ids.map(i=>{const p=find(i),q=cart[i];if(p.price==null)ask=true;else tot+=p.price*q;return `- ${q} x ${p.name}${p.price==null?" (price?)":" ("+money(p.price*q)+")"}`}).join("\n");
+ let tot=0,ask=false,l=ids.map(i=>{const p=find(i),q=cart[i];if(p.price==null)ask=true;else tot+=p.price*q;return `- ${q} x ${p.name}${p.price==null?" (price?)":" ("+money(p.price*q)+")"}${photoLink(p)}`}).join("\n");
  const delivery=ship.mode==="Delivery", problem=delivery&&addressProblem();
  if(problem){toast(problem[1]);$("#a_"+problem[0]).focus();return}
  const where=delivery?`Delivery\nAddress: ${addressLine()}${ship.pin?"\nMap pin: "+mapLink(ship.pin):""}`:"Pickup";
