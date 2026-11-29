@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f3d2e">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/bricolage-grotesque-latin-800-normal.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/nunito-sans-latin-400-normal.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/nunito-sans-latin-700-normal.woff2">
+<link rel="preload" as="image" href="images/logo.jpg">
 <title>MIMI L'Afro Mart – Order Food Online</title>
 <style>
 @font-face{font-family:"Bricolage Grotesque";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/bricolage-grotesque-latin-600-normal.woff2) format("woff2")}
@@ -42,7 +46,7 @@ body.home main{flex:1 0 auto;display:flex;flex-direction:column;gap:10px;padding
 @media(max-height:620px){.hero p{display:none}.hero h1{font-size:17px}.logo{width:76px}.mini small{display:none}}
 @media(min-width:700px){body.home main{max-width:900px}.dash{grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(120px,1fr)}.logo{width:150px}.hero h1{font-size:32px}.hero p{font-size:15px}}
 @media(orientation:landscape) and (max-height:560px){.hero{display:none}.dash{grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(56px,1fr)}.mini small{display:none}}
-.mini{position:relative;border:0;padding:0;border-radius:18px;overflow:hidden;background:var(--green2);color:#fff;text-align:left;cursor:pointer;animation:up .5s both;animation-delay:calc(.12s + var(--i)*.06s);transition:transform .15s}
+.mini{position:relative;border:0;padding:0;border-radius:18px;overflow:hidden;background:var(--green2);color:#fff;text-align:left;cursor:pointer;animation:up .38s both;animation-delay:calc(.02s + var(--i)*.035s);transition:transform .15s}
 .mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mini::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(10,30,22,.92) 6%,rgba(10,30,22,.08) 78%)}
 .mini .t{position:absolute;left:10px;right:8px;bottom:8px;z-index:1}
@@ -161,6 +165,28 @@ h2{font:800 26px/1.1 var(--d);letter-spacing:-.01em;margin:6px 0 4px}
 .pm-info .note{font-size:13px;color:var(--mute)}
 .pm-info .buy{padding-top:8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* page transitions */
+button,a,.card,.mini{touch-action:manipulation}
+header{view-transition-name:hdr}
+::view-transition-group(hdr){animation-duration:0s}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.34s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+:root[data-dir=fwd]::view-transition-old(root){animation-name:vt-out-l}
+:root[data-dir=fwd]::view-transition-new(root){animation-name:vt-in-r}
+:root[data-dir=back]::view-transition-old(root){animation-name:vt-out-r}
+:root[data-dir=back]::view-transition-new(root){animation-name:vt-in-l}
+@keyframes vt-out-l{to{opacity:0;transform:translateX(-30px) scale(.985)}}
+@keyframes vt-in-r{from{opacity:0;transform:translateX(30px) scale(.985)}}
+@keyframes vt-out-r{to{opacity:0;transform:translateX(30px) scale(.985)}}
+@keyframes vt-in-l{from{opacity:0;transform:translateX(-30px) scale(.985)}}
+@keyframes pg-r{from{opacity:0;transform:translateX(26px)}}
+@keyframes pg-l{from{opacity:0;transform:translateX(-26px)}}
+#app.enter{animation:pg-r .36s cubic-bezier(.2,.8,.2,1)}
+:root[data-dir=back] #app.enter{animation-name:pg-l}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.card,.panel,main>h2,main>.sub{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.card:nth-child(2){animation-delay:.04s}.card:nth-child(3){animation-delay:.08s}.card:nth-child(4){animation-delay:.12s}
+.card:nth-child(5){animation-delay:.16s}.card:nth-child(6){animation-delay:.2s}.card:nth-child(n+7){animation-delay:.24s}
+#app.still .card,#app.still .panel,#app.still>h2,#app.still>.sub{animation:none}
 </style>
 </head>
 <body>
@@ -224,7 +250,13 @@ const count=()=>Object.values(cart).reduce((a,b)=>a+b,0);
 
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),1500)}
 function menu(o){document.body.classList.toggle("open",o);$("#mbtn").setAttribute("aria-expanded",o)}
-function go(p){page=p;location.hash=p;menu(false);render();scrollTo(0,0)}
+// Slide between pages. Uses the browser's View Transitions when it has them, a CSS animation otherwise.
+function swap(fn,dir){
+ const root=document.documentElement;root.dataset.dir=dir||"fwd";
+ if(matchMedia("(prefers-reduced-motion:reduce)").matches){fn();return}
+ if(document.startViewTransition){document.startViewTransition(fn);return}
+ fn();app.classList.remove("enter");void app.offsetWidth;app.classList.add("enter")}
+function go(p){if(p===page){menu(false);return}swap(()=>{page=p;location.hash=p;menu(false);render();scrollTo(0,0)},p==="home"?"back":"fwd")}
 function sheet(){
  const n=count();
  const end=k=>k==="home"||k==="contact"?'<span class="ar">&#8250;</span>':k==="cart"&&n?`<em>${n}</em>`:k==="drinks"&&!hasDrinks()?"<em>Soon</em>":"";
@@ -244,7 +276,7 @@ function buy(p){const q=cart[p.id]||0,id=esc(p.id);
  return `<div class="buy"><span class="price ${p.price==null?"ask":""}">${p.price==null?"Ask price":money(p.price)}</span>
  ${q?`<div class="qty"><button onclick="chg('${id}',-1)" aria-label="Remove one">&minus;</button><span>${q}</span><button onclick="chg('${id}',1)" aria-label="Add one">+</button></div>`:`<button class="add" onclick="chg('${id}',1)">Add to Cart</button>`}</div>`}
 function item(p){const l=photos(p);
- return `<article class="card"><button class="pic" onclick="openPop('${esc(p.id)}',this)" aria-label="View photos of ${esc(p.name)}"><img src="${esc(l[0])}" alt="${esc(p.name)}" loading="lazy">${l.length>1?`<em>${l.length} photos</em>`:""}</button><h3>${esc(p.name)}</h3>${p.note?`<div class="note">${esc(p.note)}</div>`:""}${buy(p)}</article>`}
+ return `<article class="card"><button class="pic" onclick="openPop('${esc(p.id)}',this)" aria-label="View photos of ${esc(p.name)}"><img src="${esc(l[0])}" alt="${esc(p.name)}" decoding="async">${l.length>1?`<em>${l.length} photos</em>`:""}</button><h3>${esc(p.name)}</h3>${p.note?`<div class="note">${esc(p.note)}</div>`:""}${buy(p)}</article>`}
 function chg(id,d){cart[id]=Math.max(0,(cart[id]||0)+d);if(!cart[id])delete cart[id];if(d>0)toast("Added to cart");upd();render(true);popInfo()}
 
 /* photo pop-up: small card, photos change every 2.5 seconds */
@@ -480,10 +512,20 @@ function sendCooked(){
 function fit(){document.documentElement.style.setProperty("--vh",innerHeight+"px")}
 function render(keep){
  const y=scrollY;
- document.body.classList.toggle("home",page==="home");
+ document.body.classList.toggle("home",page==="home");app.classList.toggle("still",!!keep);
  app.innerHTML = page==="home"?home():page==="cart"?cartPage():page==="pay"?payPage():page==="contact"?contact():page==="reviews"?reviews():FOOT.includes(page)?textPage(page):shop(page);
  $("#foot").innerHTML=`<nav class="sf-links" aria-label="Footer">${FOOT.map(k=>`<a href="#${k}" ${k===page?'aria-current="page"':""} onclick="event.preventDefault();go('${k}')">${PAGES[k].t}</a>`).join("")}</nav><div class="sf-copy">&copy; ${new Date().getFullYear()} ${esc(STORE)}</div>`;
  sheet();upd();document.title=(PAGES[page]?PAGES[page].t+" | ":"")+STORE;if(keep)scrollTo(0,y)}
+const warm=[]; // keeps the decoded pictures in memory so every page paints at once
+function warmUp(){
+ if(warmUp.done||(navigator.connection&&navigator.connection.saveData))return;warmUp.done=true;
+ const urls=[...new Set([...document.images].map(i=>i.getAttribute("src")).concat(P.flatMap(photos)))].filter(Boolean);
+ let i=0;
+ const next=()=>{if(i>=urls.length){loadMapLibrary().catch(()=>{});return}
+  const im=new Image();im.decoding="async";im.src=urls[i++];warm.push(im);
+  (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(next)};
+ const start=()=>{for(let k=0;k<4;k++)next()};
+ "requestIdleCallback" in window?requestIdleCallback(start,{timeout:1500}):setTimeout(start,400)}
 async function load(){
  status="loading";
  try{
@@ -496,8 +538,8 @@ async function load(){
   PAGES.drinks.d=hasDrinks()?"Cold and refreshing":"Coming soon";
   status="ready";
  }catch(e){status="error"}
- render(true)}
-addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(PAGES[h]&&h!==page){page=h;render();scrollTo(0,0)}});
+ render(true);if(status==="ready")warmUp()}
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(PAGES[h]&&h!==page){swap(()=>{page=h;render();scrollTo(0,0)},h==="home"?"back":"fwd")}});
 addEventListener("resize",fit);addEventListener("orientationchange",()=>setTimeout(fit,200));
 addEventListener("keydown",e=>{if(e.key==="Escape"){if($("#mapm").classList.contains("show"))closeMap();menu(false);closePop();$("#view").classList.remove("show")}});
 $("#brand").textContent=STORE;
