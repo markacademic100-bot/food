@@ -187,6 +187,10 @@ header{view-transition-name:hdr}
 .card:nth-child(2){animation-delay:.04s}.card:nth-child(3){animation-delay:.08s}.card:nth-child(4){animation-delay:.12s}
 .card:nth-child(5){animation-delay:.16s}.card:nth-child(6){animation-delay:.2s}.card:nth-child(n+7){animation-delay:.24s}
 #app.still .card,#app.still .panel,#app.still>h2,#app.still>.sub{animation:none}
+.pinicon{background:none;border:0}.pinicon svg{display:block;width:32px;height:44px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45));animation:pindrop .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pindrop{from{transform:translateY(-26px);opacity:0}}
+.leaflet-control-layers{border:0!important;border-radius:14px!important;box-shadow:0 2px 12px rgba(0,0,0,.35)!important;font:700 14px var(--b)!important;padding:4px 8px}
+.leaflet-control-layers label{margin:4px 0}.leaflet-container{background:#1b2a24;cursor:crosshair}
 </style>
 </head>
 <body>
@@ -204,8 +208,8 @@ header{view-transition-name:hdr}
 <div class="toast" id="toast" role="status"></div>
 <div class="mapm" id="mapm" role="dialog" aria-modal="true" aria-label="Pin your location">
  <div class="mp-top"><b>Pin your location</b><button onclick="closeMap()" aria-label="Close">&times;</button></div>
- <div class="mp-map"><div id="map"></div><svg class="cross" viewBox="0 0 32 44" aria-hidden="true"><path d="M16 43S30 27 30 16a14 14 0 10-28 0c0 11 14 27 14 27z" fill="#c8322b" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="#fff"/></svg></div>
- <div class="mp-foot"><p id="mapmsg" role="status"></p><div class="reach"><button class="alt" onclick="myLocation()">My location</button><button id="usespot" onclick="useSpot()">Use this spot</button></div></div>
+ <div class="mp-map"><div id="map"></div></div>
+ <div class="mp-foot"><p id="mapmsg" role="status"></p><div class="reach"><button class="alt" onclick="myLocation()">My location</button><button id="usespot" onclick="useSpot()" disabled>Use this spot</button></div></div>
 </div>
 <div class="pm" id="pm" role="dialog" aria-modal="true" aria-labelledby="pm-name">
  <div class="pm-box" id="pmbox">
@@ -384,34 +388,53 @@ function loadMapLibrary(){
   const css=document.createElement("link");css.rel="stylesheet";css.href="vendor/leaflet/leaflet.css";document.head.appendChild(css);
   const js=document.createElement("script");js.src="vendor/leaflet/leaflet.js";js.onload=ok;js.onerror=()=>{mapLibrary=null;js.remove();no()};document.head.appendChild(js)}))}
 const mapSay=m=>$("#mapmsg").textContent=m;
+const SAT_NOTE='Imagery &copy; Esri, Vantor, Earthstar Geographics, and the GIS User Community';
+let pinMark=null,pinAcc=null,mapPin=null;
+const pinIcon=()=>L.divIcon({className:"pinicon",html:'<svg viewBox="0 0 32 44" aria-hidden="true"><path d="M16 43S30 27 30 16a14 14 0 10-28 0c0 11 14 27 14 27z" fill="#c8322b" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="#fff"/></svg>',iconSize:[32,44],iconAnchor:[16,43]});
+function setPin(ll,accuracy){ // drops (or moves) the pin; it can be dragged to fine tune
+ mapPin={lat:ll.lat,lng:ll.lng};
+ if(!pinMark){pinMark=L.marker(ll,{icon:pinIcon(),draggable:true,keyboard:false}).addTo(map);
+  pinMark.on("dragend",()=>{const p=pinMark.getLatLng();mapPin={lat:p.lat,lng:p.lng};mapSay("Pin moved. Tap Use this spot when it is on your door.")})}
+ else pinMark.setLatLng(ll);
+ if(pinAcc){map.removeLayer(pinAcc);pinAcc=null}
+ if(accuracy&&accuracy>8)pinAcc=L.circle(ll,{radius:accuracy,weight:1,color:"#fff",fillColor:"#4aa3ff",fillOpacity:.18,interactive:false}).addTo(map);
+ $("#usespot").disabled=false}
 async function openMap(locate){
  const session=++mapOpen;
  history.pushState({map:1},"");$("#toast").classList.remove("show");$("#mapm").classList.add("show");document.body.style.overflow="hidden";
  mapSay("Loading the map...");
  try{await loadMapLibrary()}catch(e){return mapSay("The map could not load. Check your connection, or type your address instead.")}
  if(session!==mapOpen||!$("#mapm").classList.contains("show"))return;
- if(!map){map=L.map("map",{zoomControl:true});
-  L.tileLayer(S.mapTiles||"https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map)}
+ if(!map){
+  map=L.map("map",{zoomControl:true,maxZoom:20});
+  // Satellite photos with street names and place labels on top (like Google Earth), plus a plain street map to switch to.
+  const esri=p=>`https://server.arcgisonline.com/ArcGIS/rest/services/${p}/MapServer/tile/{z}/{y}/{x}`,opt={maxZoom:20,maxNativeZoom:18};
+  const sat=L.layerGroup([L.tileLayer(esri("World_Imagery"),{...opt,attribution:SAT_NOTE}),L.tileLayer(esri("Reference/World_Transportation"),opt),L.tileLayer(esri("Reference/World_Boundaries_and_Places"),opt)]);
+  const street=L.tileLayer(S.mapTiles||"https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,maxNativeZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'});
+  sat.addTo(map);L.control.layers({"Satellite":sat,"Map":street},null,{position:"topright",collapsed:false}).addTo(map);
+  map.on("click",e=>{if(map.getZoom()<14)return mapSay("Zoom in until you can see your building, then tap it.");setPin(e.latlng);mapSay("Pin placed. Drag it to adjust, then tap Use this spot.")})}
  map.invalidateSize();
- if(ship.pin)map.setView([ship.pin.lat,ship.pin.lng],18);else map.setView([56,-96],3);
- mapSay("Move the map until the pin is on your door.");
+ $("#usespot").disabled=!mapPin;
+ if(ship.pin){setPin(ship.pin);map.setView([ship.pin.lat,ship.pin.lng],18)}else map.setView([56,-96],3);
+ mapSay(ship.pin?"Your pin is saved. Tap a new spot to move it.":"Zoom in and tap your door to drop a pin, or use My location.");
  if(locate)myLocation()}
 function myLocation(){
  const session=mapOpen;
- if(!navigator.geolocation)return mapSay("This phone cannot share its location. Move the map to your door.");
+ if(!navigator.geolocation)return mapSay("This phone cannot share its location. Tap the map on your door instead.");
  mapSay("Finding your location...");
  navigator.geolocation.getCurrentPosition(pos=>{
   if(session!==mapOpen||!map)return;
-  map.setView([pos.coords.latitude,pos.coords.longitude],18);
-  mapSay(`Accurate to about ${Math.max(5,Math.round(pos.coords.accuracy))} m. Move the map until the pin is on your door.`)},
- err=>{if(session!==mapOpen)return;mapSay(err.code===1?"Location is blocked. Allow it in your browser settings, or move the map to your door.":"Could not find your location. Move the map to your door.")},
+  const ll=L.latLng(pos.coords.latitude,pos.coords.longitude);
+  map.setView(ll,18);setPin(ll,pos.coords.accuracy);
+  mapSay(`Found you, accurate to about ${Math.max(5,Math.round(pos.coords.accuracy))} m. Drag the pin onto your door if needed, then tap Use this spot.`)},
+ err=>{if(session!==mapOpen)return;mapSay(err.code===1?"Location is blocked. Allow it in your browser settings, or tap the map on your door.":"Could not find your location. Tap the map on your door.")},
  {enableHighAccuracy:true,timeout:15000,maximumAge:0})}
 // rough outline of Canada, used when address lookup is off
 const roughlyCanada=(lat,lng)=>lat>=41.6&&lat<=83.2&&lng>=-141.1&&lng<=-52.5;
 async function useSpot(){
  if(!map)return;
- if(map.getZoom()<15)return mapSay("Zoom in closer until you can see your building.");
- const c=map.getCenter().wrap(), pin={lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6)};
+ if(!mapPin)return mapSay("Tap the map to drop a pin first.");
+ const pin={lat:+mapPin.lat.toFixed(6),lng:+mapPin.lng.toFixed(6)};
  if(!roughlyCanada(pin.lat,pin.lng))return mapSay("That spot is outside Canada. Move the map to your delivery address.");
  let found=null;
  if(S.geoKey){
