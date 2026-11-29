@@ -131,6 +131,8 @@ h2{font:800 26px/1.1 var(--d);letter-spacing:-.01em;margin:6px 0 4px}
 .mp-top{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--green);color:#fff;padding:10px 14px}
 .mp-top b{font:800 18px var(--d)}.mp-top button{width:38px;height:38px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:24px;cursor:pointer}
 .mp-map{position:relative;flex:1;min-height:0}#map{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+#map3d{position:absolute;inset:0;z-index:1}#map3d>*{display:block;width:100%;height:100%}#map3d[hidden],.view3d[hidden]{display:none}
+.view3d{position:absolute;left:10px;top:10px;z-index:2;border:0;border-radius:12px;background:#fff;color:var(--green);font:800 14px var(--b);padding:11px 16px;box-shadow:0 2px 12px rgba(0,0,0,.35);cursor:pointer}
 .cross{position:absolute;left:50%;top:50%;width:32px;height:44px;transform:translate(-50%,-98%);pointer-events:none;z-index:1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
 .mp-foot{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 .mp-foot p{font-size:13.5px;text-align:center;min-height:20px}
@@ -208,7 +210,7 @@ header{view-transition-name:hdr}
 <div class="toast" id="toast" role="status"></div>
 <div class="mapm" id="mapm" role="dialog" aria-modal="true" aria-label="Pin your location">
  <div class="mp-top"><b>Pin your location</b><button onclick="closeMap()" aria-label="Close">&times;</button></div>
- <div class="mp-map"><div id="map"></div></div>
+ <div class="mp-map"><div id="map"></div><div id="map3d" hidden></div><button type="button" class="view3d" id="view3d" onclick="toggle3d()" hidden>3D view</button></div>
  <div class="mp-foot"><p id="mapmsg" role="status"></p><div class="reach"><button class="alt" onclick="myLocation()">My location</button><button id="usespot" onclick="useSpot()" disabled>Use this spot</button></div></div>
 </div>
 <div class="pm" id="pm" role="dialog" aria-modal="true" aria-labelledby="pm-name">
@@ -397,7 +399,7 @@ function loadGoogle(){
   js.async=true;js.onerror=fail;document.head.appendChild(js)}))}
 // Google calls this when the key is wrong, restricted to another website, or billing is off.
 window.gm_authFailure=()=>{
- googleFailed=true;
+ googleFailed=true;drop3d();$("#view3d").hidden=true;
  if(map&&map.google){map=null;const old=$("#map"),box=document.createElement("div");box.id="map";old.replaceWith(box)}
  if($("#mapm").classList.contains("show"))showMap(mapOpen,wantLocate)};
 const mapSay=m=>$("#mapmsg").textContent=m;
@@ -408,6 +410,7 @@ function setPin(ll,accuracy){ // drops (or moves) the pin; it can be dragged to 
  mapPin={lat:ll.lat,lng:ll.lng};
  map.mark(mapPin);
  map.ring(mapPin,accuracy>8?accuracy:0);
+ mark3d();
  $("#usespot").disabled=false}
 function pinDragged(p){mapPin={lat:p.lat,lng:p.lng};mapSay("Pin moved. Tap Use this spot when it is on your door.")}
 function tapped(ll){
@@ -423,6 +426,7 @@ function googleMap(el){
  return {google:true,
   view:(p,z)=>{m.setCenter(p);m.setZoom(z)},
   zoom:()=>m.getZoom(),
+  center:()=>m.getCenter().toJSON(),
   mark(p){
    if(marker)return marker.setPosition(p);
    marker=new g.Marker({map:m,position:p,draggable:true,icon:{url:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(PIN_SVG),anchor:new g.Point(16,43)}});
@@ -452,6 +456,48 @@ function leafletMap(el){
    if(circle){m.removeLayer(circle);circle=null}
    if(r)circle=L.circle(p,{radius:r,weight:1,color:"#fff",fillColor:"#4aa3ff",fillOpacity:.18,interactive:false}).addTo(m)},
   resize:()=>m.invalidateSize()}}
+/* 3D view: Google's realistic buildings, like Google Earth. Only offered on the Google map. */
+let map3d=null, pin3d=null, lib3d=null, in3d=false;
+const offer3d=()=>$("#view3d").hidden=!(map&&map.google);
+function mark3d(){
+ if(!map3d||!mapPin)return;
+ if(!pin3d){pin3d=new lib3d.Marker3DElement({altitudeMode:"RELATIVE_TO_MESH",drawsWhenOccluded:true,sizePreserved:true});map3d.append(pin3d)}
+ pin3d.position={lat:mapPin.lat,lng:mapPin.lng,altitude:0}}
+// the 3D camera needs the height of the ground (needs the Elevation API on the same key)
+async function groundHeight(p){
+ try{await google.maps.importLibrary("elevation");
+  const r=await Promise.race([new google.maps.ElevationService().getElevationForLocations({locations:[p]}),new Promise((_,no)=>setTimeout(no,6000))]);
+  return r.results[0].elevation}catch(e){return null}}
+async function camera(p){ // without the ground height, look from higher up so the camera stays above ground
+ const h=await groundHeight(p);
+ return {center:{lat:p.lat,lng:p.lng,altitude:h||0},range:h===null?2500:220,tilt:h===null?45:60}}
+function leave3d(){
+ in3d=false;$("#map3d").hidden=true;$("#view3d").textContent="3D view"}
+function drop3d(){leave3d();$("#map3d").textContent="";map3d=pin3d=null}
+async function toggle3d(){
+ if(in3d){leave3d();if(mapPin)map.view(mapPin,Math.max(18,map.zoom()));return mapSay("Tap the map or drag the pin to adjust, then tap Use this spot.")}
+ if(map.zoom()<14&&!mapPin)return mapSay("Zoom in to your street or tap My location first, then open 3D.");
+ const session=mapOpen,button=$("#view3d"),spot=map.zoom()<14?mapPin:map.center();
+ button.disabled=true;mapSay("Loading the 3D view...");
+ try{
+  lib3d=await google.maps.importLibrary("maps3d");
+  const view=await camera(spot);
+  if(session!==mapOpen||!$("#mapm").classList.contains("show")||!map||!map.google)return;
+  $("#map3d").hidden=false;
+  if(map3d)Object.assign(map3d,view);
+  else{
+   map3d=new lib3d.Map3DElement({...view,heading:0,mode:"HYBRID",gestureHandling:"GREEDY"});
+   map3d.addEventListener("gmp-click",e=>{
+    e.preventDefault(); // no business pop-ups: a tap places the pin
+    if(!e.position)return;
+    if(map3d.range>1500)return mapSay("Zoom in until you can see your building, then tap it.");
+    setPin({lat:e.position.lat,lng:e.position.lng});mapSay("Pin placed. Tap again to move it, then tap Use this spot.")});
+   map3d.addEventListener("gmp-error",()=>{drop3d();mapSay("3D view is not available on this phone. Use the flat map.")});
+   $("#map3d").append(map3d)}
+  in3d=true;button.textContent="Flat view";mark3d();
+  mapSay("Drag to look around. Tap your door to place the pin.")
+ }catch(e){drop3d();mapSay("3D view could not load. Use the flat map.")}
+ finally{button.disabled=false}}
 async function openMap(locate){
  const session=++mapOpen;
  history.pushState({map:1},"");$("#toast").classList.remove("show");$("#mapm").classList.add("show");document.body.style.overflow="hidden";
@@ -461,12 +507,13 @@ async function showMap(session,locate){
  const gone=()=>session!==mapOpen||!$("#mapm").classList.contains("show");
  if(!map)$("#usespot").disabled=true;
  mapSay("Loading the map...");
+ leave3d();
  let wantGoogle=map?map.google:useGoogle();
  if(wantGoogle){try{await loadGoogle()}catch(e){wantGoogle=false}if(gone())return;wantGoogle=wantGoogle&&!googleFailed}
  if(!wantGoogle){try{await loadMapLibrary()}catch(e){return mapSay("The map could not load. Check your connection, or type your address instead.")}}
  if(gone())return;
  if(!map)map=wantGoogle?googleMap($("#map")):leafletMap($("#map"));
- map.resize();
+ map.resize();offer3d();
  const start=ship.pin||mapPin;
  $("#usespot").disabled=!start;
  if(start){setPin(start);map.view(start,18)}else map.view({lat:56,lng:-96},3);
@@ -480,6 +527,7 @@ function myLocation(){
   if(session!==mapOpen||!map)return;
   const ll={lat:pos.coords.latitude,lng:pos.coords.longitude};
   map.view(ll,18);setPin(ll,pos.coords.accuracy);
+  if(in3d)camera(ll).then(view=>{if(in3d&&session===mapOpen)Object.assign(map3d,view)});
   mapSay(`Found you, accurate to about ${Math.max(5,Math.round(pos.coords.accuracy))} m. Drag the pin onto your door if needed, then tap Use this spot.`)},
  err=>{if(session!==mapOpen)return;mapSay(err.code===1?"Location is blocked. Allow it in your browser settings, or tap the map on your door.":"Could not find your location. Tap the map on your door.")},
  {enableHighAccuracy:true,timeout:15000,maximumAge:0})}
