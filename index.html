@@ -818,11 +818,12 @@ function buildOrder(no){
  if(problem)return{problem:[problem[1],"#a_"+problem[0]]};
  const where=delivery?`Delivery\nAddress: ${addressLine()}${ship.pin?"\nMap pin: "+mapLink(ship.pin):""}`:"Pickup";
  const method=S.cardPay&&ship.pay==="card"?"card":"etransfer";
- // delivery orders paid by e-Transfer carry the payment email in the message
- const pay=method==="card"?"Card (please send a Square payment link)":!delivery?"Interac e-Transfer":S.payEmail?`Interac e-Transfer\ne-Transfer email: ${S.payEmail}${S.payName?"\nAccount name: "+S.payName:""}\ne-Transfer message: ${no}`:"Interac e-Transfer (please send me the e-Transfer email)";
+ // with a payment email set, the customer confirms in the message that the e-Transfer goes there
+ const confirm=S.payEmail?`I confirm I am sending the payment by Interac e-Transfer to:\n${S.payEmail}${S.payName?"\nAccount name: "+S.payName:""}`:"";
+ const pay=method==="card"?"Card (please send a Square payment link)":confirm?`Interac e-Transfer\n${confirm}\ne-Transfer message: ${no}`:!delivery?"Interac e-Transfer":"Interac e-Transfer (please send me the e-Transfer email)";
  const text=`New order ${no} from ${nm}\n\n${l}\n\nTotal: ${money(tot)}${ask?"+":""}\nPayment: ${pay}\n${where}${ship.notes.trim()?"\nNotes: "+ship.notes.trim():""}`;
  const total=money(tot)+(ask?"+":"");
- const request=method==="card"?"Please send me a Square payment link.":!delivery?"Payment: Interac e-Transfer":S.payEmail?`Payment: ${pay}`:"Please send me the Interac e-Transfer email for payment.";
+ const request=method==="card"?"Please send me a Square payment link.":confirm||(!delivery?"Payment: Interac e-Transfer":"Please send me the Interac e-Transfer email for payment.");
  const caption=`New order ${no} from ${nm}\n${ship.mode} | Total: ${total}\nMy order is in the attached PDF.\n${request}`;
  const items=ids.map(i=>{const p=find(i);return{name:p.name,price:p.price,qty:cart[i],img:[p.img,...(p.imgs||[])].find(Boolean)||""}});
  const doc={store:STORE,phone:shopNumber(),date:new Date().toLocaleDateString("en-CA",{year:"numeric",month:"long",day:"numeric"}),name:nm,mode:ship.mode,address:delivery?addressLine():"",map:delivery&&ship.pin?mapLink(ship.pin):"",payment:request,items,total,notes:ship.notes.trim()};

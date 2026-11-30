@@ -13,7 +13,7 @@ Test locally with a web server (`python3 -m http.server`); opening the file dire
 
 ## Payments
 
-Manual Interac e-Transfer. Set `payEmail` and `payName` in `data/store.json` (or Admin, Settings, Payments once connected). Delivery orders paid by e-Transfer include them, with the order number, in the WhatsApp message. Every order lists a link to the main picture of each food ordered.
+Manual Interac e-Transfer. Set `payEmail` and `payName` in `data/store.json` (or Admin, Settings, Payments once connected). Once `payEmail` is set, every e-Transfer order carries a line in the WhatsApp message and PDF where the customer confirms they are sending the payment to it. Every order lists a link to the main picture of each food ordered.
 
 **Order PDF:** a themed PDF (shop banner, order number, customer, address and map pin, payment note, food photos with links, total).
 - **Cloudflare address (Worker with the R2 bucket):** while the customer fills in the order, the PDF is built and stored (`/api/order-pdf`, saved under `orders/` in R2). **Place My Order** opens the shop chat with a short message and the PDF link; the customer presses send. Links are unguessable but open to anyone who has them. Drafts that are never sent are stored too, so add an R2 lifecycle rule that deletes objects with the prefix `orders/` after a period such as 30 days.
