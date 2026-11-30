@@ -341,6 +341,7 @@ function cartPage(){
  const rows=ids.map(i=>{const p=find(i),q=cart[i];if(p.price==null)ask=true;else tot+=p.price*q;
   return `<div class="line"><div><b>${esc(p.name)}</b><div class="note" style="font-size:13px;color:var(--mute)">${p.price==null?"Price to confirm":money(p.price)+" each"}</div></div>
   <div class="qty"><button onclick="chg('${esc(i)}',-1)" aria-label="Remove one">&minus;</button><span>${q}</span><button onclick="chg('${esc(i)}',1)" aria-label="Add one">+</button></div></div>`}).join("");
+ ids.forEach(i=>{const src=photos(find(i))[0];if(sameSite(src))picture(src)}); // ready for the order PDF
  return `<button class="back" onclick="go('home')">&#8249; Keep shopping</button><h2>My Order</h2>
  <div class="panel">${rows}<div class="tot"><span>Total</span><span>${money(tot)}${ask?"+":""}</span></div>${ask?'<p class="sub">Some items need a price check. We confirm on WhatsApp.</p>':""}
  <label class="field">Your name<input id="nm" data-k="nm" value="${esc(ship.nm)}" autocomplete="name"></label>
@@ -348,6 +349,7 @@ function cartPage(){
  ${addressForm()}
  <label class="field">Notes<textarea id="nt" data-k="notes" rows="2" placeholder="Buzzer code, delivery time...">${esc(ship.notes)}</textarea></label>
  ${S.cardPay?'<label class="field">Payment<select id="paym" data-k="pay"><option value="etransfer">Interac e-Transfer</option><option value="card" ${ship.pay==="card"?"selected":""}>Card (Square payment link)</option></select></label>':'<p class="sub"><b>Payment: Interac e-Transfer.</b> We show the payment steps after you send your order.</p>'}
+ <p class="sub">${canSendFile()?`Your order is sent as a PDF. After you tap Send, choose WhatsApp, then <b>${esc(shopNumber())}</b>.`:"We open WhatsApp with your order and save a PDF copy for you."}</p>
  <button class="big" onclick="sendOrder()">Send order on WhatsApp</button></div>${lastLink()}`}
 
 /* ---------- Canadian delivery address and map pin ---------- */
@@ -593,7 +595,8 @@ function payPage(){
  if(status!=="ready")return head+waiting();
  const row=(label,value,what)=>`<div class="line pay"><div><small>${label}</small><b>${esc(value)}</b></div>${what?`<button class="chip" onclick="copyText('${what}')">Copy</button>`:""}</div>`;
  const amount=order.ask?"We will confirm it":money(order.total), card=order.method==="card";
- return `${head}<p class="sub">Press send in WhatsApp so we receive your order.</p>
+ const file=order.doc&&canSendFile();
+ return `${head}<p class="sub">${file?`So we receive your order: choose WhatsApp, then <b>${esc(shopNumber())}</b>, and press send.`:"Press send in WhatsApp so we receive your order."}</p>
  <div class="panel">${row("Order number",order.no,"no")}${row(order.ask?"Total":"Total before any delivery charge",amount,order.ask?"":"amount")}
  ${card?row("Payment","Card (Square)"):S.payEmail?row("Send Interac e-Transfer to",S.payEmail,"email")+(S.payName?row("Account name",S.payName):""):""}
  <ol class="steps"><li>Wait for us to confirm your order and total on WhatsApp.</li>
@@ -601,7 +604,8 @@ function payPage(){
  <li>Open the link and pay by card. Your order number is <b>${esc(order.no)}</b>.</li>`
  :`<li>${S.payEmail?"In your banking app, send an Interac e-Transfer to the email above.":"We will send you the e-Transfer details on WhatsApp."}${S.payEmail&&S.payName?" Check that the name matches.":""}</li>
  <li>Put <b>${esc(order.no)}</b> in the message.</li>`}</ol>
- <button class="big" onclick="wa(order.text)">Open WhatsApp again</button></div>
+ ${file?`<button class="big" onclick="shareOrder()">Share order PDF</button><button class="big green" style="margin-top:10px" onclick="wa(order.text)">Send as text instead</button>`
+ :`<button class="big" onclick="wa(order.text)">Open WhatsApp again</button>${order.doc?'<button class="big green" style="margin-top:10px" onclick="savePdf(order)">Save order PDF</button>':""}`}</div>
  <div class="reach"><button onclick="editOrder()">Change order</button><button onclick="keepOrder(null);go('home')">Done</button></div>`}
 function editOrder(){cart={...order.cart};keepOrder(null);upd();go("cart")}
 
@@ -629,6 +633,88 @@ function wa(t){open("https://wa.me/"+String(S.whatsapp||"").replace(/\D/g,"")+"?
 // full web address of a food's main picture, so it can be opened from the WhatsApp message
 function photoLink(p){const src=[p.img,...(p.imgs||[])].find(Boolean);
  return src&&!/^(data|blob):/.test(src)?"\n  Picture: "+new URL(src,location.href).href:""}
+/* ---------- Order PDF, shared to WhatsApp with a short caption ---------- */
+const pictures=new Map();
+function picture(src){if(!pictures.has(src)){const im=new Image();im.src=src;pictures.set(src,im)}return pictures.get(src)}
+const sameSite=src=>new URL(src,location.href).origin===location.origin;
+const canSendFile=()=>{try{return !!navigator.canShare&&navigator.canShare({files:[new File(["x"],"order.pdf",{type:"application/pdf"})]})}catch(e){return false}};
+const shopNumber=()=>S.phone||"+"+String(S.whatsapp||"").replace(/\D/g,"");
+// A4 pages are drawn on a canvas, then packed into a small PDF (one picture per page, plus the map link).
+function orderPdf(o){
+ const d=o.doc,W=1240,H=1754,M=80,pages=[];let c,x,y,links;
+ const font=(size,bold)=>x.font=`${bold?800:400} ${size}px 'Nunito Sans',system-ui,sans-serif`;
+ const page=()=>{c=document.createElement("canvas");c.width=W;c.height=H;x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="top";links=[];pages.push({c,links});y=M};
+ const wrap=(t,width)=>{const out=[];String(t).split("\n").forEach(par=>{let line="";par.split(/\s+/).forEach(word=>{
+   const test=line?line+" "+word:word;if(x.measureText(test).width<=width){line=test;return}
+   if(line)out.push(line);line="";for(const ch of word){if(x.measureText(line+ch).width>width){out.push(line);line=""}line+=ch}});out.push(line)});return out};
+ const room=h=>{if(y+h>H-M)page()};
+ const write=(t,{size=30,bold=false,color="#14211b",left=M,width=W-M*2,link}={})=>{font(size,bold);
+  wrap(t,width).forEach(line=>{room(size*1.45);font(size,bold);x.fillStyle=color;x.fillText(line,left,y);
+   if(link){const w=x.measureText(line).width;x.fillRect(left,y+size*1.12,w,2);links.push({x:left,y,w,h:size*1.3,url:link})}y+=size*1.45})};
+ page();
+ x.fillStyle="#0f3d2e";x.fillRect(0,0,W,210);y=52;
+ write(d.store,{size:50,bold:true,color:"#fff"});write(`Order ${o.no}  |  ${d.date}`,{size:32,color:"#f2a900"});y=250;
+ write(`Customer: ${d.name}`,{size:36,bold:true});write(d.mode,{size:32});
+ if(d.address)write(`Address: ${d.address}`,{size:32});
+ if(d.map)write("Open the map pin",{size:32,bold:true,color:"#1558b0",link:d.map});
+ y+=24;
+ // payment box
+ font(32,true);const lines=d.payment.split("\n").flatMap(t=>wrap(t,W-M*2-60)),boxH=lines.length*46+44;
+ room(boxH);x.fillStyle="#fdf0cc";x.fillRect(M,y,W-M*2,boxH);y+=24;
+ lines.forEach(t=>{font(32,true);x.fillStyle="#14211b";x.fillText(t,M+30,y);y+=46});y+=50;
+ d.items.forEach(it=>{
+  const side=200;room(side+30);const top=y,im=it.img&&sameSite(it.img)&&picture(it.img);
+  x.fillStyle="#f4f7ee";x.fillRect(M,top,side,side);
+  if(im&&im.complete&&im.naturalWidth){const s=Math.min(im.naturalWidth,im.naturalHeight||im.naturalWidth);
+   x.drawImage(im,(im.naturalWidth-s)/2,((im.naturalHeight||s)-s)/2,s,s,M,top,side,side)}
+  const left=M+side+36;y=top+14;font(34,true);
+  const name=wrap(it.name,W-M-left);x.fillStyle="#14211b";name.slice(0,2).forEach((t,i)=>{x.fillText(i===1&&name.length>2?t+"...":t,left,y);y+=48});
+  font(30);x.fillStyle="#5d6b63";x.fillText(`Quantity: ${it.qty}`,left,y+6);
+  x.fillText(it.price==null?"Price to confirm":`${money(it.price)} each  =  ${money(it.price*it.qty)}`,left,y+50);
+  y=top+side+18;x.fillStyle="#dfe6d8";x.fillRect(M,y,W-M*2,2);y+=14});
+ y+=16;write(`Total: ${d.total}`,{size:46,bold:true});
+ if(d.notes){y+=14;write(`Notes: ${d.notes}`,{size:30})}
+ return packPdf(pages,W,H)}
+function packPdf(pages,W,H){
+ const enc=new TextEncoder(),k=595.28/W,parts=[],offsets=[];let size=0,n=2;
+ const put=v=>{const b=typeof v==="string"?enc.encode(v):v;parts.push(b);size+=b.length};
+ const obj=(id,...body)=>{offsets[id]=size;put(`${id} 0 obj\n`);body.forEach(put);put("\nendobj\n")};
+ const safe=u=>encodeURI(decodeURI(u)).replace(/[()\\]/g,ch=>"%"+ch.charCodeAt(0).toString(16));
+ put("%PDF-1.4\n");
+ const kids=pages.map(p=>{
+  const id=++n,content=++n,image=++n,marks=p.links.map(()=>++n);
+  const jpg=Uint8Array.from(atob(p.c.toDataURL("image/jpeg",.85).split(",")[1]),ch=>ch.charCodeAt(0));
+  const draw=`q 595.28 0 0 ${(H*k).toFixed(2)} 0 0 cm /P Do Q`;
+  obj(id,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 ${(H*k).toFixed(2)}]/Resources<</XObject<</P ${image} 0 R>>>>/Contents ${content} 0 R${marks.length?`/Annots[${marks.map(m=>m+" 0 R").join(" ")}]`:""}>>`);
+  obj(content,`<</Length ${draw.length}>>\nstream\n${draw}\nendstream`);
+  obj(image,`<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`,jpg,"\nendstream");
+  p.links.forEach((l,i)=>obj(marks[i],`<</Type/Annot/Subtype/Link/Border[0 0 0]/Rect[${[l.x,H-l.y-l.h,l.x+l.w,H-l.y].map(v=>(v*k).toFixed(2)).join(" ")}]/A<</S/URI/URI(${safe(l.url)})>>>>`));
+  return id});
+ obj(1,"<</Type/Catalog/Pages 2 0 R>>");
+ obj(2,`<</Type/Pages/Count ${kids.length}/Kids[${kids.map(i=>i+" 0 R").join(" ")}]>>`);
+ const start=size;put(`xref\n0 ${n+1}\n0000000000 65535 f \n`);
+ for(let i=1;i<=n;i++)put(String(offsets[i]).padStart(10,"0")+" 00000 n \n");
+ put(`trailer\n<</Size ${n+1}/Root 1 0 R>>\nstartxref\n${start}\n%%EOF`);
+ return new Blob(parts,{type:"application/pdf"})}
+// waits (briefly) for the food pictures; runs straight away when they are already loaded
+function whenPictures(o,then){
+ const list=o.doc.items.filter(i=>i.img&&sameSite(i.img)).map(i=>picture(i.img)),pending=list.filter(i=>!i.complete);
+ if(!pending.length)return then();
+ Promise.race([Promise.all(pending.map(i=>new Promise(done=>{i.addEventListener("load",done);i.addEventListener("error",done)}))),new Promise(done=>setTimeout(done,3500))]).then(then)}
+const pdfName=o=>`Order-${o.no}.pdf`;
+function savePdf(o){
+ whenPictures(o,()=>{try{
+  const a=document.createElement("a");a.href=URL.createObjectURL(orderPdf(o));a.download=pdfName(o);document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast("Order PDF saved. You can attach it in the chat")
+ }catch(e){toast("Could not make the PDF. Your order text is in WhatsApp")}})}
+function shareOrder(){
+ const o=order;if(!o)return;
+ if(!o.doc)return wa(o.text);
+ // phones that cannot share files still send the full order as text, and keep a copy of the PDF
+ if(!canSendFile()){wa(o.text);return savePdf(o)}
+ whenPictures(o,()=>{
+  let file;try{file=new File([orderPdf(o)],pdfName(o),{type:"application/pdf"})}catch(e){toast("Could not make the PDF. Tap Send as text instead");return}
+  navigator.share({files:[file],text:o.caption}).catch(e=>{if(e.name!=="AbortError")toast("Tap Share order PDF to send it")})})}
 function saveOrder(o){ // keeps a copy of the order in the database; the WhatsApp message still goes out even if this fails
  try{fetch("api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}}
 function sendOrder(){
@@ -644,9 +730,14 @@ function sendOrder(){
  // delivery orders paid by e-Transfer carry the payment email in the message
  const pay=method==="card"?"Card (please send a Square payment link)":!delivery?"Interac e-Transfer":S.payEmail?`Interac e-Transfer\ne-Transfer email: ${S.payEmail}${S.payName?"\nAccount name: "+S.payName:""}\ne-Transfer message: ${no}`:"Interac e-Transfer (please send me the e-Transfer email)";
  const text=`New order ${no} from ${nm}\n\n${l}\n\nTotal: ${money(tot)}${ask?"+":""}\nPayment: ${pay}\n${where}${ship.notes.trim()?"\nNotes: "+ship.notes.trim():""}`;
- keepOrder({no,total:tot,ask,method,text,cart:{...cart}});
+ const total=money(tot)+(ask?"+":"");
+ const request=method==="card"?"Please send me a Square payment link.":!delivery?"Payment: Interac e-Transfer":S.payEmail?`Payment: ${pay}`:"Please send me the Interac e-Transfer email for payment.";
+ const caption=`New order ${no} from ${nm}\n${ship.mode} | Total: ${total}\nMy order is in the attached PDF.\n${request}`;
+ const items=ids.map(i=>{const p=find(i);return{name:p.name,price:p.price,qty:cart[i],img:[p.img,...(p.imgs||[])].find(Boolean)||""}});
+ const doc={store:STORE,date:new Date().toLocaleDateString("en-CA"),name:nm,mode:ship.mode,address:delivery?addressLine():"",map:delivery&&ship.pin?mapLink(ship.pin):"",payment:request,items,total,notes:ship.notes.trim()};
+ keepOrder({no,total:tot,ask,method,text,caption,doc,cart:{...cart}});
  saveOrder({no,name:nm,items:ids.map(i=>{const p=find(i);return{id:p.id,name:p.name,price:p.price,qty:cart[i]}}),mode:ship.mode,method,address:delivery?addressLine():"",pin:delivery&&ship.pin?ship.pin:null,notes:ship.notes.trim(),text});
- wa(text);cart={};upd();go("pay")}
+ shareOrder();cart={};upd();go("pay")}
 function sendCooked(){
  if(status!=="ready"){toast("Still loading. Try again");return}
  const d=$("#cd").value.trim();if(!d){toast("Tell us the dish");$("#cd").focus();return}
