@@ -15,7 +15,9 @@ Test locally with a web server (`python3 -m http.server`); opening the file dire
 
 Manual Interac e-Transfer. Set `payEmail` and `payName` in `data/store.json` (or Admin, Settings, Payments once connected). Delivery orders paid by e-Transfer include them, with the order number, in the WhatsApp message. Every order lists a link to the main picture of each food ordered.
 
-**Order PDF:** **Place My Order** builds a themed PDF (shop banner, order number, customer, address and map pin, payment note, food photos with links, total) and hands it to WhatsApp with a short caption. The customer picks WhatsApp and the shop chat, because a website cannot send a file to a chosen chat by itself. The cart is kept until the share completes. Browsers that cannot share files open the shop chat with the written order and save the PDF to attach. Some phones may drop the caption, so the payment note is also inside the PDF.
+**Order PDF:** a themed PDF (shop banner, order number, customer, address and map pin, payment note, food photos with links, total).
+- **Cloudflare address (Worker with the R2 bucket):** while the customer fills in the order, the PDF is built and stored (`/api/order-pdf`, saved under `orders/` in R2). **Place My Order** opens the shop chat with a short message and the PDF link; the customer presses send. Links are unguessable but open to anyone who has them. Drafts that are never sent are stored too, so add an R2 lifecycle rule that deletes objects with the prefix `orders/` after a period such as 30 days.
+- **Where files cannot be stored (GitHub Pages):** the button hands the PDF to the phone's share menu with a caption; the customer picks WhatsApp and the shop chat. Browsers that cannot share files open the shop chat with the written order and save the PDF to attach.
 
 Card (Square): set `cardPay` to `true` (Admin, Settings, Payments once connected). Checkout then offers card, and the owner sends a Square payment link for the order total on WhatsApp.
 

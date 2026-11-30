@@ -352,7 +352,7 @@ function cartPage(){
  <label class="field">Notes<textarea id="nt" data-k="notes" rows="2" placeholder="Buzzer code, delivery time...">${esc(ship.notes)}</textarea></label>
  ${S.cardPay?'<label class="field">Payment<select id="paym" data-k="pay"><option value="etransfer">Interac e-Transfer</option><option value="card" ${ship.pay==="card"?"selected":""}>Card (Square payment link)</option></select></label>':'<p class="sub"><b>Payment: Interac e-Transfer.</b> We show the payment steps after you send your order.</p>'}
  <button class="big" id="place" data-label="Place My Order" onclick="placeOrder()">Place My Order</button>
- ${canSendFile()?`<p class="sub" style="margin:10px 0 0;text-align:center">Choose WhatsApp, then send to <b>${esc(shopNumber())}</b>.</p>`:""}</div>${lastLink()}`}
+ ${linkStore!==true&&canSendFile()?`<p class="sub" id="hint" style="margin:10px 0 0;text-align:center">Choose WhatsApp, then send to <b>${esc(shopNumber())}</b>.</p>`:""}</div>${lastLink()}`}
 
 /* ---------- Canadian delivery address and map pin ---------- */
 const ship={nm:"",mode:"Pickup",unit:"",street:"",city:"",prov:"",postal:"",notes:"",pay:"etransfer",pin:null,looked:""};
@@ -781,19 +781,43 @@ function deliver(o,done){
    if(e.name==="InvalidStateError")return;
    if(e.name==="AbortError")return toast("Your order is not sent yet. Tap the button again");
    shareFails++;toast("Please tap the button once more")})})}
-const resend=()=>order&&deliver(order,()=>{});
+const resend=()=>order&&(order.chat?openChat(order.chat):deliver(order,()=>{}));
+/* ---------- Order link: the PDF is stored quietly while the customer fills in the order ---------- */
+let linkStore=null, draft=null, linkFails=0, uploads=Promise.resolve(), seenOrder="";
+// true only where the website can keep files (the Cloudflare address)
+fetch("api/order-pdf",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{linkStore=!!(d&&d.ready);if(linkStore){const h=$("#hint");if(h)h.remove()}},()=>{linkStore=false});
+const newDraft=()=>({no:orderNumber(),secret:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join(""),sig:"",link:"",pending:null});
+function openChat(text){const url="https://wa.me/"+String(S.whatsapp||"").replace(/\D/g,"")+"?text="+encodeURIComponent(text);if(!open(url,"_blank"))location.assign(url)}
+// uploads run one after another, so the stored copy is always the newest one
+function makeLink(b){
+ const d=draft;if(d.sig===b.sig&&d.pending)return d.pending;
+ d.sig=b.sig;d.link="";
+ return d.pending=uploads=uploads.then(()=>new Promise(done=>prepare(b.next,done))).then(async()=>{
+  if(d.sig!==b.sig)return null;
+  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),15000);
+  try{
+   const r=await fetch("api/order-pdf",{method:"POST",headers:{"Content-Type":"application/pdf","X-Order-Key":d.secret},body:orderPdf(b.next),signal:stop.signal});
+   if(!r.ok)throw new Error(r.status);
+   const url=new URL((await r.json()).url,location.href).href;if(d.sig===b.sig){d.link=url;linkFails=0}return url
+  }finally{clearTimeout(timer)}
+ }).catch(()=>{linkFails++;if(d.sig===b.sig){d.sig="";d.pending=null}return null})}
+setInterval(()=>{
+ if(page!=="cart"||linkStore!==true||linkFails>2||status!=="ready"||document.hidden)return;
+ draft=draft||newDraft();const b=buildOrder(draft.no);
+ if(b.problem){seenOrder="";return}
+ if(b.sig!==seenOrder){seenOrder=b.sig;return} // wait until the customer pauses
+ if(b.sig!==draft.sig)makeLink(b)},900);
 function saveOrder(o){ // keeps a copy of the order in the database; the WhatsApp message still goes out even if this fails
  try{fetch("api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}}
-function placeOrder(){
- if(status!=="ready"){toast("Still loading. Try again");return}
- const nm=ship.nm.trim();if(!nm){toast("Please enter your name");$("#nm").focus();return}
- const ids=Object.keys(cart).filter(find);if(!ids.length){toast("Your order is empty");return}
+// Collects the order from the form: either what is still missing, or everything needed to send it.
+function buildOrder(no){
+ const nm=ship.nm.trim();if(!nm)return{problem:["Please enter your name","#nm"]};
+ const ids=Object.keys(cart).filter(find);if(!ids.length)return{problem:["Your order is empty"]};
  let tot=0,ask=false,l=ids.map(i=>{const p=find(i),q=cart[i];if(p.price==null)ask=true;else tot+=p.price*q;return `- ${q} x ${p.name}${p.price==null?" (price?)":" ("+money(p.price*q)+")"}${photoLink(p)}`}).join("\n");
  const delivery=ship.mode==="Delivery", problem=delivery&&addressProblem();
- if(problem){toast(problem[1]);$("#a_"+problem[0]).focus();return}
+ if(problem)return{problem:[problem[1],"#a_"+problem[0]]};
  const where=delivery?`Delivery\nAddress: ${addressLine()}${ship.pin?"\nMap pin: "+mapLink(ship.pin):""}`:"Pickup";
- const no=orderNumber();
- const method=S.cardPay&&$("#paym")&&$("#paym").value==="card"?"card":"etransfer";
+ const method=S.cardPay&&ship.pay==="card"?"card":"etransfer";
  // delivery orders paid by e-Transfer carry the payment email in the message
  const pay=method==="card"?"Card (please send a Square payment link)":!delivery?"Interac e-Transfer":S.payEmail?`Interac e-Transfer\ne-Transfer email: ${S.payEmail}${S.payName?"\nAccount name: "+S.payName:""}\ne-Transfer message: ${no}`:"Interac e-Transfer (please send me the e-Transfer email)";
  const text=`New order ${no} from ${nm}\n\n${l}\n\nTotal: ${money(tot)}${ask?"+":""}\nPayment: ${pay}\n${where}${ship.notes.trim()?"\nNotes: "+ship.notes.trim():""}`;
@@ -804,8 +828,23 @@ function placeOrder(){
  const doc={store:STORE,phone:shopNumber(),date:new Date().toLocaleDateString("en-CA",{year:"numeric",month:"long",day:"numeric"}),name:nm,mode:ship.mode,address:delivery?addressLine():"",map:delivery&&ship.pin?mapLink(ship.pin):"",payment:request,items,total,notes:ship.notes.trim()};
  const next={no,total:tot,ask,method,text,caption,doc,cart:{...cart}};
  const record={no,name:nm,items:ids.map(i=>{const p=find(i);return{id:p.id,name:p.name,price:p.price,qty:cart[i]}}),mode:ship.mode,method,address:delivery?addressLine():"",pin:delivery&&ship.pin?ship.pin:null,notes:ship.notes.trim(),text};
+ return{next,record,sig:JSON.stringify({...record,no:0,text:0,request:request.split(no).join("")})}}
+function placeOrder(){
+ if(status!=="ready"){toast("Still loading. Try again");return}
+ if(placing)return;
+ draft=draft||newDraft();
+ const b=buildOrder(draft.no);
+ if(b.problem){const [message,field]=b.problem;toast(message);if(field&&$(field))$(field).focus();return}
  // the cart is kept until the order has actually been handed to WhatsApp
- deliver(next,()=>{keepOrder(next);saveOrder(record);cart={};upd();go("pay")})}
+ const finish=extra=>{keepOrder({...b.next,...extra});saveOrder(b.record);draft=null;cart={};upd();go("pay")};
+ if(!linkStore||linkFails>2)return deliver(b.next,()=>finish());
+ // open the shop's chat with the message ready, linking to the order PDF
+ const send=link=>{const chat=`New order ${b.next.no} from ${b.record.name}\n${b.record.mode} | Total: ${b.next.doc.total}\nMy order (PDF): ${link}\n${b.next.doc.payment}`;openChat(chat);finish({chat})};
+ if(draft.sig===b.sig&&draft.link)return send(draft.link);
+ placing=true;placeButton(true);
+ makeLink(b).then(link=>{placing=false;placeButton(false);
+  if(link)return send(link);
+  linkFails=3;toast("Please tap the button once more")})}
 function sendCooked(){
  if(status!=="ready"){toast("Still loading. Try again");return}
  const d=$("#cd").value.trim();if(!d){toast("Tell us the dish");$("#cd").focus();return}

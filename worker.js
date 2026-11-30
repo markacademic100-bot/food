@@ -2,6 +2,7 @@
 // The route handlers live in functions/ (same code works as Pages Functions too).
 import * as store from "./functions/api/store.js";
 import * as orders from "./functions/api/orders.js";
+import * as orderPdf from "./functions/api/order-pdf.js";
 import * as login from "./functions/api/admin/login.js";
 import * as me from "./functions/api/admin/me.js";
 import * as adminStore from "./functions/api/admin/store.js";
@@ -12,7 +13,7 @@ import * as adminMedia from "./functions/api/admin/media.js";
 import * as media from "./functions/media.js";
 
 const routes = {
-  "/api/store": store, "/api/orders": orders,
+  "/api/store": store, "/api/orders": orders, "/api/order-pdf": orderPdf,
   "/api/admin/login": login, "/api/admin/me": me, "/api/admin/store": adminStore,
   "/api/admin/orders": adminOrders, "/api/admin/password": password,
   "/api/admin/upload": upload, "/api/admin/media": adminMedia
