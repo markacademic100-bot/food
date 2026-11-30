@@ -648,7 +648,7 @@ function orderPdf(o){
  r=layOrder(o,r.pages.length===1?Math.max(1754,Math.ceil(r.end)):1754);
  return packPdf(r.pages,1240,r.H)}
 function layOrder(o,H){
- const d=o.doc,W=1240,M=72,IN=W-M*2,FOOT=128,pages=[];
+ const d=o.doc,W=1240,M=72,IN=W-M*2,FOOT=94,pages=[];
  const BLACK="#0d0b07",GOLD="#e8b339",CREAM="#fbf6e9",GREEN="#0f3d2e",RED="#c8322b",INK="#17201b",MUTE="#6a6f66";
  let c,x,y,links;
  const font=(size,weight=400,title=false)=>x.font=`${weight} ${size}px ${title?"'Bricolage Grotesque'":"'Nunito Sans'"},system-ui,sans-serif`;
@@ -662,26 +662,24 @@ function layOrder(o,H){
    const test=line?line+" "+word:word;if(x.measureText(test).width<=width){line=test;return}
    if(line)out.push(line);line="";for(const ch of word){if(x.measureText(line+ch).width>width){out.push(line);line=""}line+=ch}});out.push(line)});return out};
  const diamond=(cx,cy,r,color)=>{x.beginPath();x.moveTo(cx,cy-r);x.lineTo(cx+r,cy);x.lineTo(cx,cy+r);x.lineTo(cx-r,cy);x.closePath();x.fillStyle=color;x.fill()};
- const ribbon=top=>{x.fillStyle=BLACK;x.fillRect(0,top,W,34);const colors=[GOLD,RED,"#2f8f4e"];
-  for(let i=0;i*40<W;i++){x.beginPath();x.moveTo(i*40,top+34);x.lineTo(i*40+20,top+6);x.lineTo(i*40+40,top+34);x.closePath();x.fillStyle=colors[i%3];x.fill();diamond(i*40,top+12,6,GOLD)}
-  x.fillStyle=gold(top,6);x.fillRect(0,top+34,W,6)};
+ const rule=top=>{x.fillStyle=gold(top,6);x.fillRect(0,top,W,6)};
  const picOf=src=>{const im=src&&sameSite(src)&&picture(src);return im&&im.complete&&im.naturalWidth?im:null};
  const newPage=()=>{c=document.createElement("canvas");c.width=W;c.height=H;x=c.getContext("2d");x.textBaseline="top";links=[];pages.push({c,links,x});
   x.fillStyle=CREAM;x.fillRect(0,0,W,H);
   x.save();x.globalAlpha=.07;[[W-40,720,230],[30,1180,190],[W-90,1520,150]].forEach(([cx,cy,r])=>{x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle=GOLD;x.fill()});x.restore();
   edge(22,22,W-44,H-44,26,GOLD,3);edge(34,34,W-68,H-68,18,"rgba(232,179,57,.45)",1.5)};
  const room=h=>{if(y+h<=H-FOOT-26)return;newPage();
-  x.fillStyle=BLACK;x.fillRect(0,0,W,112);text(d.store,M,34,{size:38,weight:800,color:GOLD,title:true});text(`Order ${o.no}`,W-M,40,{size:30,weight:700,color:"#fff",align:"right"});ribbon(112);y=190};
+  x.fillStyle=BLACK;x.fillRect(0,0,W,112);text(d.store,M,34,{size:38,weight:800,color:GOLD,title:true});text(`Order ${o.no}`,W-M,40,{size:30,weight:700,color:"#fff",align:"right"});rule(112);y=150};
  newPage();
- // header: the shop banner on black, finished with a patterned ribbon
+ // header: the shop banner on black, finished with a thin gold line
  x.fillStyle=BLACK;x.fillRect(0,0,W,452);
  const banner=picOf(BANNER);
  if(banner){const bw=800,bh=Math.min(400,bw*banner.naturalHeight/banner.naturalWidth),bl=(W-bw)/2,bt=(452-bh)/2;
   x.save();path(bl,bt,bw,bh,22);x.clip();x.drawImage(banner,bl,bt,bw,bh);x.restore();edge(bl-8,bt-8,bw+16,bh+16,28,GOLD,3)}
  else{text(d.store,W/2,180,{size:70,weight:800,color:GOLD,align:"center",title:true})}
- ribbon(452);
+ rule(452);
  // order card
- y=524;box(M,y,IN,150,26,"#fff",true);box(M,y,14,150,7,gold(y,150));
+ y=494;box(M,y,IN,150,26,"#fff",true);box(M,y,14,150,7,gold(y,150));
  text("MY ORDER",M+46,y+26,{size:24,weight:700,color:"#a9740c"});text(o.no,M+46,y+60,{size:54,weight:800,color:GREEN,title:true});
  font(28,700);const badge=d.mode.toUpperCase(),bw=x.measureText(badge).width+60;
  box(W-M-36-bw,y+28,bw,52,26,d.mode==="Delivery"?RED:GREEN);text(badge,W-M-36-bw/2,y+37,{size:28,weight:700,color:"#fff",align:"center"});
@@ -732,7 +730,7 @@ function layOrder(o,H){
   text("NOTES",M+40,y+24,{size:24,weight:700,color:"#a9740c"});notes.forEach((s,i)=>{text(s,M+40,y+62+i*42,{size:30})});y+=h+24}
  room(90);text("Thank you for your order!",W/2,y+14,{size:40,weight:800,color:RED,align:"center",title:true});
  // footer on every page
- pages.forEach((p,i)=>{x=p.x;ribbon(H-FOOT);x.fillStyle=BLACK;x.fillRect(0,H-FOOT+40,W,FOOT-40);
+ pages.forEach((p,i)=>{x=p.x;rule(H-FOOT);x.fillStyle=BLACK;x.fillRect(0,H-FOOT+6,W,FOOT-6);
   text(d.store,M,H-62,{size:30,weight:800,color:GOLD,title:true});text(`WhatsApp ${d.phone||shopNumber()}`,W/2+80,H-58,{size:25,weight:700,color:"#fff",align:"center"});
   text(`Page ${i+1} of ${pages.length}`,W-M,H-58,{size:24,color:"#d9d2bd",align:"right"})});
  return {pages,H,end:y+90+FOOT+30}}
