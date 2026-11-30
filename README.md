@@ -15,7 +15,7 @@ Test locally with a web server (`python3 -m http.server`); opening the file dire
 
 Manual Interac e-Transfer. Set `payEmail` and `payName` in `data/store.json` (or Admin, Settings, Payments once connected). Delivery orders paid by e-Transfer include them, with the order number, in the WhatsApp message. Every order lists a link to the main picture of each food ordered.
 
-**Order PDF:** on phones that can share files, **Send order on WhatsApp** opens the share menu with a PDF (food pictures, quantities, total, address, payment note) and a short caption. The customer picks WhatsApp and the shop chat, because a website cannot choose the chat for a file; some phones may drop the caption, so the payment note is also inside the PDF. The payment page keeps **Send as text instead**. Other browsers send the text order and save the PDF. Until `payEmail` is set, customers are told the details will be sent on WhatsApp. The owner checks the bank account and records the sale.
+**Order PDF:** **Place My Order** builds a themed PDF (shop banner, order number, customer, address and map pin, payment note, food photos with links, total) and hands it to WhatsApp with a short caption. The customer picks WhatsApp and the shop chat, because a website cannot send a file to a chosen chat by itself. The cart is kept until the share completes. Browsers that cannot share files open the shop chat with the written order and save the PDF to attach. Some phones may drop the caption, so the payment note is also inside the PDF.
 
 Card (Square): set `cardPay` to `true` (Admin, Settings, Payments once connected). Checkout then offers card, and the owner sends a Square payment link for the order total on WhatsApp.
 
